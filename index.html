@@ -1,0 +1,3679 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eatbycalorie – Apna Khana, Smart Tracking</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;0,900;1,700;1,900&family=DM+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <style>
+    :root {
+      --primary: #e8450a;
+      --primary-light: #fff1eb;
+      --secondary: #f7a800;
+      --teal: #2dbe8a;
+      --green: #a8e063;
+      --dark: #1f1a0e;
+      --text: #3d3420;
+      --muted: #7a6e8a;
+      --bg: linear-gradient(135deg, #f0ecfc 0%, #e4edfb 40%, #eae4fb 70%, #dde8fa 100%);
+      --white: #ffffff;
+      --card-shadow: 0 8px 32px rgba(130, 80, 200, .13);
+      --card-shadow-hover: 0 16px 48px rgba(130, 80, 200, .22);
+      --purple: #9c5cec;
+      --blue: #5b8dee;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      overflow-x: hidden
+    }
+
+    a {
+      text-decoration: none
+    }
+
+    button {
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .float {
+      animation: floaty 4s ease-in-out infinite
+    }
+
+    .float2 {
+      animation: floaty 5.5s ease-in-out infinite reverse
+    }
+
+    .float3 {
+      animation: floaty 3.5s ease-in-out infinite 1s
+    }
+
+    @keyframes floaty {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(0deg)
+      }
+
+      50% {
+        transform: translateY(-14px) rotate(6deg)
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(32px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.08)
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(.85) translateY(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0)
+      }
+    }
+
+    @keyframes scanMove {
+      0% {
+        top: 5%
+      }
+
+      50% {
+        top: 90%
+      }
+
+      100% {
+        top: 5%
+      }
+    }
+
+    @keyframes cartPop {
+      0% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.35)
+      }
+
+      100% {
+        transform: scale(1.1)
+      }
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 40px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(240, 236, 252, .92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(130, 80, 200, .15)
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Fraunces', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--dark)
+    }
+
+    .logo-blob {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(232, 69, 10, .35)
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: .95rem;
+      transition: color .2s
+    }
+
+    .nav-links a:hover {
+      color: var(--primary)
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 26px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .95rem;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 16px rgba(232, 69, 10, .35);
+      display: inline-block;
+      border: none
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(232, 69, 10, .45)
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+      padding: 11px 26px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: .95rem;
+      transition: all .2s;
+      display: inline-block
+    }
+
+    .btn-outline:hover {
+      background: var(--primary);
+      color: #fff
+    }
+
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: none;
+      border: none;
+      padding: 4px
+    }
+
+    .hamburger span {
+      width: 22px;
+      height: 2px;
+      background: var(--dark);
+      border-radius: 2px;
+      display: block
+    }
+
+    #authOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: linear-gradient(135deg, #1f1a0e, #2d1f3d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px
+    }
+
+    .auth-box {
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 28px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      animation: popIn .4s cubic-bezier(.34, 1.56, .64, 1) both;
+      backdrop-filter: blur(20px)
+    }
+
+    .auth-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 8px
+    }
+
+    .auth-logo-blob {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 6px 20px rgba(232, 69, 10, .45)
+    }
+
+    .auth-logo-text {
+      font-family: 'Fraunces', serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #fff
+    }
+
+    .auth-tagline {
+      text-align: center;
+      color: rgba(255, 255, 255, .45);
+      font-size: .85rem;
+      margin-bottom: 32px
+    }
+
+    .auth-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, .06);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 28px
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: none;
+      color: rgba(255, 255, 255, .5);
+      font-weight: 600;
+      font-size: .9rem;
+      border-radius: 11px;
+      transition: all .2s;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .auth-tab.active {
+      background: rgba(232, 69, 10, .8);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(232, 69, 10, .3)
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px
+    }
+
+    .auth-input-wrap {
+      position: relative
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, .12);
+      background: rgba(255, 255, 255, .07);
+      color: #fff;
+      font-size: .95rem;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color .2s
+    }
+
+    .auth-input:focus {
+      border-color: rgba(156, 92, 236, .6)
+    }
+
+    .auth-input::placeholder {
+      color: rgba(255, 255, 255, .3)
+    }
+
+    .auth-label {
+      font-size: .75rem;
+      color: rgba(255, 255, 255, .45);
+      margin-bottom: 5px;
+      display: block
+    }
+
+    .auth-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px
+    }
+
+    .auth-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: .3px;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 6px 20px rgba(232, 69, 10, .4);
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .auth-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(232, 69, 10, .5)
+    }
+
+    .auth-error {
+      background: rgba(232, 69, 10, .15);
+      border: 1px solid rgba(232, 69, 10, .3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #ffb39a;
+      font-size: .83rem;
+      display: none
+    }
+
+    .auth-error.show {
+      display: block
+    }
+
+    #signupGoal {
+      display: none
+    }
+
+    .hero {
+      position: relative;
+      text-align: center;
+      padding: 100px 28px 80px;
+      overflow: hidden
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 70% 60% at 50% -10%, rgba(200, 180, 255, .4) 0%, transparent 70%);
+      pointer-events: none
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1.5px solid rgba(130, 80, 200, .25);
+      border-radius: 50px;
+      padding: 7px 18px;
+      font-size: .82rem;
+      font-weight: 600;
+      color: #7c3aed;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 12px rgba(130, 80, 200, .12);
+      animation: fadeUp .7s ease both
+    }
+
+    .hero h1 {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      line-height: 1.1;
+      color: var(--dark);
+      margin-bottom: 22px;
+      animation: fadeUp .7s ease .1s both
+    }
+
+    .hero h1 .highlight {
+      color: var(--primary);
+      font-style: italic
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1.75;
+      max-width: 500px;
+      margin: 0 auto 12px;
+      animation: fadeUp .7s ease .2s both
+    }
+
+    .desi-quote {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--secondary);
+      margin: 0 auto 28px;
+      max-width: 460px;
+      animation: fadeUp .7s ease .25s both
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 64px;
+      animation: fadeUp .7s ease .3s both
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      flex-wrap: wrap;
+      animation: fadeUp .7s ease .4s both
+    }
+
+    .stat {
+      text-align: center
+    }
+
+    .stat strong {
+      display: block;
+      font-family: 'Fraunces', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--dark)
+    }
+
+    .stat span {
+      font-size: .82rem;
+      color: var(--muted);
+      font-weight: 500
+    }
+
+    .stat-divider {
+      width: 1px;
+      background: rgba(130, 80, 200, .2);
+      align-self: stretch
+    }
+
+    .hero-doodle-area {
+      position: absolute;
+      inset: 0;
+      pointer-events: none
+    }
+
+    .doodle {
+      position: absolute;
+      pointer-events: none;
+      opacity: .6
+    }
+
+    .wave {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      line-height: 0
+    }
+
+    #welcomeBar {
+      display: none;
+      background: linear-gradient(90deg, rgba(232, 69, 10, .1), rgba(156, 92, 236, .1));
+      border-bottom: 1px solid rgba(130, 80, 200, .12);
+      padding: 10px 40px;
+      text-align: center;
+      font-size: .88rem;
+      color: var(--text)
+    }
+
+    #welcomeBar span {
+      font-weight: 700;
+      color: var(--primary)
+    }
+
+    #goalDisplay {
+      color: var(--purple);
+      font-weight: 700
+    }
+
+    .search-section {
+      background: rgba(255, 255, 255, .75);
+      padding: 32px 28px;
+      border-bottom: 1px solid rgba(130, 80, 200, .1);
+      backdrop-filter: blur(10px)
+    }
+
+    .search-wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      position: relative
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 16px 56px 16px 20px;
+      border-radius: 50px;
+      border: 2px solid rgba(130, 80, 200, .25);
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      background: rgba(248, 245, 255, .9);
+      color: var(--dark);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s
+    }
+
+    .search-wrap input:focus {
+      border-color: #9c5cec;
+      box-shadow: 0 0 0 4px rgba(130, 80, 200, .1)
+    }
+
+    .search-wrap input::placeholder {
+      color: var(--muted)
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 22px;
+      pointer-events: none
+    }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(130, 80, 200, .15);
+      border: 1px solid rgba(130, 80, 200, .15);
+      max-height: 320px;
+      overflow-y: auto;
+      z-index: 50;
+      display: none
+    }
+
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 18px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(0, 0, 0, .04);
+      transition: background .15s
+    }
+
+    .search-result-item:hover {
+      background: #f5f0ff
+    }
+
+    .search-result-item:last-child {
+      border: none
+    }
+
+    .sri-emoji {
+      font-size: 26px;
+      width: 40px;
+      text-align: center;
+      flex-shrink: 0
+    }
+
+    .sri-info {
+      flex: 1
+    }
+
+    .sri-name {
+      font-weight: 600;
+      font-size: .92rem;
+      color: var(--dark)
+    }
+
+    .sri-meta {
+      font-size: .75rem;
+      color: var(--muted)
+    }
+
+    .sri-cal {
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--primary);
+      flex-shrink: 0
+    }
+
+    .search-add-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform .15s
+    }
+
+    .search-add-btn:hover {
+      transform: scale(1.2)
+    }
+
+    .search-empty {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: .9rem
+    }
+
+    .search-hint {
+      text-align: center;
+      margin-top: 12px;
+      font-size: .8rem;
+      color: var(--muted)
+    }
+
+    section {
+      padding: 80px 28px
+    }
+
+    .section-pill {
+      display: inline-block;
+      background: rgba(156, 92, 236, .12);
+      color: #7c3aed;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 50px;
+      margin-bottom: 14px
+    }
+
+    .section-title {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: clamp(1.7rem, 4vw, 2.6rem);
+      color: var(--dark);
+      line-height: 1.2;
+      margin-bottom: 14px
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.72;
+      max-width: 460px;
+      margin: 0 auto
+    }
+
+    .how {
+      background: rgba(255, 255, 255, .6);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px)
+    }
+
+    .how-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 50% at 50% 100%, rgba(200, 180, 255, .2) 0%, transparent 70%);
+      pointer-events: none
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 24px;
+      max-width: 960px;
+      margin: 52px auto 0;
+      position: relative;
+      z-index: 1
+    }
+
+    .step {
+      background: rgba(248, 245, 255, .8);
+      border-radius: 24px;
+      padding: 34px 26px;
+      text-align: center;
+      border: 1.5px solid rgba(130, 80, 200, .15);
+      transition: transform .3s, box-shadow .3s;
+      position: relative;
+      overflow: hidden
+    }
+
+    .step:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--card-shadow-hover)
+    }
+
+    .step-num {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      font-family: 'Fraunces', serif;
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: rgba(130, 80, 200, .07);
+      line-height: 1
+    }
+
+    .step-icon-wrap {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px
+    }
+
+    .step h3 {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--dark);
+      margin-bottom: 8px
+    }
+
+    .step p {
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.65
+    }
+
+    .scanner {
+      background: linear-gradient(135deg, rgba(240, 236, 252, .8), rgba(228, 237, 251, .8))
+    }
+
+    .scanner-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+      max-width: 1000px;
+      margin: 0 auto
+    }
+
+    .scan-phone {
+      background: rgba(255, 255, 255, .9);
+      border-radius: 32px;
+      padding: 28px 22px;
+      box-shadow: var(--card-shadow);
+      border: 1.5px solid rgba(130, 80, 200, .15);
+      position: relative;
+      overflow: hidden
+    }
+
+    .scan-phone::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle, rgba(130, 80, 200, .08) 0%, transparent 70%)
+    }
+
+    .scan-bowl {
+      width: 90px;
+      height: 90px;
+      background: linear-gradient(135deg, #ffecd2, #f7a800);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      margin: 0 auto 16px;
+      box-shadow: 0 6px 20px rgba(247, 168, 0, .4);
+      animation: pulse 2.5s ease-in-out infinite
+    }
+
+    .scan-tags {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px
+    }
+
+    .scan-tag {
+      background: var(--dark);
+      color: #fff;
+      font-size: .58rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px
+    }
+
+    .scan-rating {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f5f0ff;
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin-bottom: 14px
+    }
+
+    .scan-rating .emoji {
+      font-size: 24px
+    }
+
+    .scan-rating .label {
+      font-family: 'Fraunces', serif;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--dark)
+    }
+
+    .scan-rating .cal {
+      font-size: .8rem;
+      color: var(--muted)
+    }
+
+    .macros {
+      display: flex;
+      gap: 10px;
+      justify-content: center
+    }
+
+    .macro-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08)
+    }
+
+    .macro-circle strong {
+      font-size: .65rem;
+      font-weight: 800;
+      color: var(--dark)
+    }
+
+    .macro-circle span {
+      font-size: .44rem;
+      color: var(--muted);
+      text-transform: uppercase
+    }
+
+    .feature-list {
+      list-style: none;
+      margin-bottom: 32px
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      font-size: .95rem;
+      color: var(--text);
+      border-bottom: 1px dashed rgba(130, 80, 200, .15)
+    }
+
+    .feature-list li:last-child {
+      border: none
+    }
+
+    .feature-list .check {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: #ede8fb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 1px
+    }
+
+    /* ── RECIPES GRID: 4 cards per row ── */
+    .recipes {
+      background: rgba(255, 255, 255, .65);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px)
+    }
+
+    .recipe-filter-bar {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 0 0 36px
+    }
+
+    .rfbtn {
+      background: rgba(248, 245, 255, .8);
+      border: 1.5px solid rgba(130, 80, 200, .2);
+      color: var(--muted);
+      padding: 8px 20px;
+      border-radius: 50px;
+      font-size: .85rem;
+      font-weight: 600;
+      transition: all .2s
+    }
+
+    .rfbtn.active,
+    .rfbtn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary)
+    }
+
+    .recipes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto
+    }
+
+    .recipe-card {
+      background: rgba(248, 245, 255, .85);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      border: 1.5px solid rgba(130, 80, 200, .1);
+      transition: transform .25s, box-shadow .25s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden
+    }
+
+    .recipe-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--card-color, rgba(130, 80, 200, .05)), transparent);
+      border-radius: 22px;
+      pointer-events: none
+    }
+
+    .recipe-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      box-shadow: var(--card-shadow)
+    }
+
+    .recipe-emoji {
+      font-size: 46px;
+      margin-bottom: 12px;
+      display: block
+    }
+
+    .recipe-card h3 {
+      font-weight: 700;
+      font-size: .9rem;
+      color: var(--dark);
+      margin-bottom: 6px
+    }
+
+    .recipe-cal {
+      display: inline-block;
+      background: rgba(232, 69, 10, .1);
+      color: var(--primary);
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 50px;
+      margin-bottom: 8px
+    }
+
+    .recipe-time {
+      font-size: .75rem;
+      color: var(--muted)
+    }
+
+    .recipe-type {
+      font-size: .65rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-top: 4px
+    }
+
+    .add-cart-btn {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 5;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity .2s, transform .2s;
+      box-shadow: 0 3px 10px rgba(232, 69, 10, .4)
+    }
+
+    .recipe-card:hover .add-cart-btn {
+      opacity: 1;
+      transform: scale(1.1)
+    }
+
+    .add-cart-btn.added {
+      background: var(--teal);
+      animation: cartPop .3s ease
+    }
+
+    .view-recipe-btn {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 5;
+      background: var(--purple);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity .2s;
+      box-shadow: 0 3px 10px rgba(156, 92, 236, .4)
+    }
+
+    .recipe-card:hover .view-recipe-btn {
+      opacity: 1
+    }
+
+    .diet {
+      background: linear-gradient(135deg, rgba(240, 236, 252, .7), rgba(228, 237, 251, .7));
+      text-align: center;
+      position: relative
+    }
+
+    .diet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 22px;
+      max-width: 1000px;
+      margin: 0 auto
+    }
+
+    .diet-card {
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: left;
+      border: 1.5px solid transparent;
+      transition: transform .25s, box-shadow .25s, border-color .2s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(4px)
+    }
+
+    .diet-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--card-shadow)
+    }
+
+    .diet-card.selected {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 3px rgba(232, 69, 10, .15) !important
+    }
+
+    .diet-card .diet-emoji {
+      font-size: 36px;
+      margin-bottom: 14px;
+      display: block
+    }
+
+    .diet-card h3 {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--dark);
+      margin-bottom: 6px
+    }
+
+    .diet-card p {
+      font-size: .85rem;
+      color: var(--muted);
+      line-height: 1.55
+    }
+
+    .diet-badge {
+      display: inline-block;
+      font-size: .65rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 50px;
+      margin-top: 10px;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .diet-card-detail {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(130, 80, 200, .2)
+    }
+
+    .diet-card.selected .diet-card-detail {
+      display: block
+    }
+
+    .diet-foods-list {
+      font-size: .78rem;
+      color: var(--muted);
+      line-height: 1.7
+    }
+
+    .diet-foods-list strong {
+      color: var(--dark);
+      font-weight: 600
+    }
+
+    .quote-strip {
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      padding: 36px 28px;
+      text-align: center
+    }
+
+    .quote-strip blockquote {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      color: #fff;
+      max-width: 700px;
+      margin: 0 auto 10px;
+      line-height: 1.45
+    }
+
+    .quote-strip cite {
+      color: rgba(255, 255, 255, .7);
+      font-size: .85rem
+    }
+
+    .about {
+      background: rgba(255, 255, 255, .65);
+      backdrop-filter: blur(8px)
+    }
+
+    .about-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    .about-card {
+      background: rgba(248, 245, 255, .8);
+      border-radius: 18px;
+      padding: 22px 18px;
+      border: 1.5px solid rgba(130, 80, 200, .12)
+    }
+
+    .about-card .about-icon {
+      font-size: 26px;
+      margin-bottom: 10px;
+      display: block
+    }
+
+    .about-card h4 {
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--dark);
+      margin-bottom: 6px
+    }
+
+    .about-card p {
+      font-size: .8rem;
+      color: var(--muted);
+      line-height: 1.55
+    }
+
+    .about-big-card {
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      border-radius: 28px;
+      padding: 36px 30px;
+      color: #fff;
+      box-shadow: 0 16px 48px rgba(232, 69, 10, .35)
+    }
+
+    .about-big-card h3 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.6rem;
+      font-weight: 900;
+      margin-bottom: 10px
+    }
+
+    .about-big-card p {
+      opacity: .85;
+      font-size: .95rem;
+      line-height: 1.65;
+      margin-bottom: 24px
+    }
+
+    .about-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px
+    }
+
+    .about-stat {
+      background: rgba(255, 255, 255, .15);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center
+    }
+
+    .about-stat strong {
+      display: block;
+      font-family: 'Fraunces', serif;
+      font-size: 1.6rem;
+      font-weight: 900
+    }
+
+    .about-stat span {
+      font-size: .75rem;
+      opacity: .8
+    }
+
+    .testimonials {
+      background: linear-gradient(135deg, rgba(240, 236, 252, .7), rgba(228, 237, 251, .8));
+      text-align: center
+    }
+
+    .test-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 22px;
+      max-width: 960px;
+      margin: 48px auto 0
+    }
+
+    .test-card {
+      background: rgba(255, 255, 255, .85);
+      border-radius: 22px;
+      padding: 26px 22px;
+      text-align: left;
+      box-shadow: 0 4px 20px rgba(130, 80, 200, .08);
+      border: 1.5px solid rgba(130, 80, 200, .1)
+    }
+
+    .stars {
+      color: #f7a800;
+      font-size: 16px;
+      margin-bottom: 12px
+    }
+
+    .test-text {
+      font-size: .92rem;
+      color: var(--text);
+      line-height: 1.7;
+      margin-bottom: 16px;
+      font-style: italic
+    }
+
+    .test-author {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .test-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: .85rem;
+      color: #fff;
+      flex-shrink: 0
+    }
+
+    .test-name {
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--dark)
+    }
+
+    .test-role {
+      font-size: .75rem;
+      color: var(--muted)
+    }
+
+    .cta-banner {
+      background: linear-gradient(135deg, #e8450a 0%, #f7a800 60%, #2dbe8a 100%);
+      padding: 80px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden
+    }
+
+    .cta-banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/svg%3E") repeat
+    }
+
+    .cta-banner h2 {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      color: #fff;
+      margin-bottom: 16px;
+      position: relative
+    }
+
+    .cta-banner p {
+      color: rgba(255, 255, 255, .85);
+      font-size: 1.05rem;
+      max-width: 440px;
+      margin: 0 auto 8px;
+      position: relative
+    }
+
+    .cta-desi {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, .7);
+      margin: 0 auto 32px;
+      position: relative
+    }
+
+    .btn-white {
+      background: #fff;
+      color: var(--primary);
+      padding: 14px 38px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 1rem;
+      display: inline-block;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .15);
+      position: relative;
+      border: none;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .btn-white:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .2)
+    }
+
+    footer {
+      background: var(--dark);
+      color: #fff;
+      padding: 56px 40px 36px
+    }
+
+    .footer-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 48px
+    }
+
+    .footer-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Fraunces', serif;
+      font-size: 1.3rem;
+      font-weight: 900;
+      margin-bottom: 16px
+    }
+
+    .footer-desc {
+      color: rgba(255, 255, 255, .5);
+      font-size: .88rem;
+      line-height: 1.65;
+      margin-bottom: 20px
+    }
+
+    .footer-social {
+      display: flex;
+      gap: 10px
+    }
+
+    .social-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: background .2s;
+      cursor: pointer
+    }
+
+    .social-btn:hover {
+      background: rgba(232, 69, 10, .4)
+    }
+
+    .footer-col h4 {
+      font-weight: 700;
+      font-size: .88rem;
+      color: rgba(255, 255, 255, .6);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 16px
+    }
+
+    .footer-col a {
+      display: block;
+      color: rgba(255, 255, 255, .6);
+      font-size: .88rem;
+      margin-bottom: 10px;
+      transition: color .2s
+    }
+
+    .footer-col a:hover {
+      color: #fff
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255, 255, 255, .08);
+      padding-top: 24px;
+      text-align: center;
+      color: rgba(255, 255, 255, .3);
+      font-size: .82rem;
+      max-width: 1000px;
+      margin: 0 auto
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(36px);
+      transition: opacity .7s ease, transform .7s ease
+    }
+
+    .reveal.in {
+      opacity: 1;
+      transform: none
+    }
+
+    .cart-fab {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 500;
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 22px;
+      font-weight: 700;
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 8px 28px rgba(232, 69, 10, .45)
+    }
+
+    .cart-fab:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 36px rgba(232, 69, 10, .55)
+    }
+
+    .cart-fab-count {
+      background: #fff;
+      color: var(--primary);
+      border-radius: 50px;
+      font-size: .75rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      min-width: 22px;
+      text-align: center
+    }
+
+    .streak-fab {
+      position: fixed;
+      bottom: 28px;
+      left: 28px;
+      z-index: 500;
+      background: linear-gradient(135deg, #9c5cec, #5b8dee);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 20px;
+      font-weight: 700;
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 8px 28px rgba(91, 141, 238, .4)
+    }
+
+    .streak-fab:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 36px rgba(91, 141, 238, .5)
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(31, 26, 14, .55);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all
+    }
+
+    .modal-sheet {
+      background: #fff;
+      border-radius: 28px 28px 0 0;
+      width: 100%;
+      max-width: 540px;
+      padding: 32px 28px 40px;
+      max-height: 88vh;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform .35s cubic-bezier(.32, 0, .67, 0)
+    }
+
+    .modal-overlay.open .modal-sheet {
+      transform: translateY(0)
+    }
+
+    .modal-handle {
+      width: 44px;
+      height: 4px;
+      background: #e0d8f0;
+      border-radius: 4px;
+      margin: 0 auto 24px
+    }
+
+    .modal-title {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1.5rem;
+      color: var(--dark);
+      margin-bottom: 4px
+    }
+
+    .modal-sub {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-bottom: 24px
+    }
+
+    .cart-list {
+      list-style: none;
+      margin-bottom: 20px
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px dashed rgba(130, 80, 200, .15)
+    }
+
+    .cart-item:last-child {
+      border: none
+    }
+
+    .ci-emoji {
+      font-size: 26px;
+      width: 36px;
+      text-align: center;
+      flex-shrink: 0
+    }
+
+    .ci-info {
+      flex: 1
+    }
+
+    .ci-name {
+      font-weight: 600;
+      font-size: .9rem;
+      color: var(--dark)
+    }
+
+    .ci-macros {
+      font-size: .72rem;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .ci-cal {
+      font-size: .75rem;
+      color: var(--primary);
+      font-weight: 700
+    }
+
+    .ci-remove {
+      background: rgba(232, 69, 10, .1);
+      border: none;
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: .75rem;
+      font-weight: 700;
+      transition: background .15s;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .ci-remove:hover {
+      background: rgba(232, 69, 10, .2)
+    }
+
+    .cart-empty {
+      text-align: center;
+      padding: 32px 0;
+      color: var(--muted);
+      font-size: .9rem
+    }
+
+    .cart-total-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, rgba(232, 69, 10, .08), rgba(247, 168, 0, .08));
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      border: 1.5px solid rgba(232, 69, 10, .18)
+    }
+
+    .cart-total-row .label {
+      font-weight: 700;
+      font-size: .95rem;
+      color: var(--dark)
+    }
+
+    .total-cal {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1.6rem;
+      color: var(--primary)
+    }
+
+    .total-sub {
+      font-size: .72rem;
+      color: var(--muted)
+    }
+
+    .macro-summary {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px
+    }
+
+    .macro-pill {
+      background: rgba(248, 245, 255, .9);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid rgba(130, 80, 200, .1)
+    }
+
+    .macro-pill .mp-val {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--dark)
+    }
+
+    .macro-pill .mp-label {
+      font-size: .6rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-top: 2px
+    }
+
+    .cal-bar-wrap {
+      margin-bottom: 20px
+    }
+
+    .cal-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .78rem;
+      color: var(--muted);
+      margin-bottom: 6px
+    }
+
+    .cal-bar-track {
+      height: 10px;
+      background: #ede8fb;
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .cal-bar-fill {
+      height: 100%;
+      border-radius: 10px;
+      transition: width .5s ease;
+      background: linear-gradient(90deg, #2dbe8a, #a8e063)
+    }
+
+    .cal-bar-fill.warning {
+      background: linear-gradient(90deg, #f7a800, #f7d93d)
+    }
+
+    .cal-bar-fill.danger {
+      background: linear-gradient(90deg, #e8450a, #f7a800)
+    }
+
+    .verdict-box {
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 16px;
+      text-align: center;
+      display: none
+    }
+
+    .verdict-box.show {
+      display: block
+    }
+
+    .verdict-emoji {
+      font-size: 40px;
+      margin-bottom: 8px;
+      display: block
+    }
+
+    .verdict-title {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1.1rem;
+      margin-bottom: 4px
+    }
+
+    .verdict-text {
+      font-size: .82rem;
+      line-height: 1.6
+    }
+
+    .cart-actions {
+      display: flex;
+      gap: 10px
+    }
+
+    .cart-btn-clear {
+      background: rgba(232, 69, 10, .1);
+      color: var(--primary);
+      border: none;
+      border-radius: 50px;
+      padding: 12px 22px;
+      font-weight: 700;
+      font-size: .88rem;
+      transition: background .2s;
+      flex: 1;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .cart-btn-clear:hover {
+      background: rgba(232, 69, 10, .2)
+    }
+
+    .cart-btn-verdict {
+      background: linear-gradient(135deg, #2dbe8a, #5b8dee);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 22px;
+      font-weight: 700;
+      font-size: .88rem;
+      transition: transform .2s;
+      flex: 2;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .cart-btn-verdict:hover {
+      transform: translateY(-2px)
+    }
+
+    .streak-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px
+    }
+
+    .streak-fire {
+      font-size: 52px
+    }
+
+    .streak-num {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 3rem;
+      color: var(--primary);
+      line-height: 1
+    }
+
+    .streak-label {
+      font-size: .82rem;
+      color: var(--muted)
+    }
+
+    .streak-week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 24px
+    }
+
+    .streak-day {
+      text-align: center
+    }
+
+    .streak-day .day-name {
+      font-size: .62rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .streak-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      margin: 0 auto;
+      background: #f0ecfc;
+      border: 2px solid rgba(130, 80, 200, .15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px
+    }
+
+    .streak-dot.done {
+      background: linear-gradient(135deg, #2dbe8a, #a8e063);
+      border-color: transparent
+    }
+
+    .streak-dot.today-dot {
+      border-color: #e8450a;
+      border-width: 2.5px
+    }
+
+    .streak-tips {
+      background: rgba(240, 236, 252, .8);
+      border-radius: 16px;
+      padding: 16px 18px
+    }
+
+    .streak-tips h4 {
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--dark);
+      margin-bottom: 10px
+    }
+
+    .streak-tip {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 6px 0;
+      font-size: .82rem;
+      color: var(--muted)
+    }
+
+    .streak-tip-icon {
+      flex-shrink: 0;
+      font-size: 15px
+    }
+
+    .recipe-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 700;
+      background: rgba(31, 26, 14, .7);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s
+    }
+
+    .recipe-modal-overlay.open {
+      opacity: 1;
+      pointer-events: all
+    }
+
+    .recipe-modal-box {
+      background: #fff;
+      border-radius: 28px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: popIn .35s cubic-bezier(.34, 1.56, .64, 1) both
+    }
+
+    .recipe-modal-header {
+      background: linear-gradient(135deg, rgba(232, 69, 10, .1), rgba(247, 168, 0, .1));
+      padding: 28px 28px 20px;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      border-bottom: 1px solid rgba(130, 80, 200, .1);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      z-index: 1
+    }
+
+    .recipe-modal-emoji {
+      font-size: 52px;
+      display: block;
+      margin-bottom: 8px
+    }
+
+    .recipe-modal-name {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1.6rem;
+      color: var(--dark);
+      line-height: 1.2
+    }
+
+    .recipe-modal-meta {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    .recipe-modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(130, 80, 200, .1);
+      border: none;
+      font-size: 18px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      flex-shrink: 0
+    }
+
+    .recipe-modal-close:hover {
+      background: rgba(232, 69, 10, .2);
+      color: var(--primary)
+    }
+
+    .recipe-modal-body {
+      padding: 24px 28px 32px
+    }
+
+    .recipe-nutrition {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px
+    }
+
+    .rn-card {
+      background: rgba(248, 245, 255, .9);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 1px solid rgba(130, 80, 200, .1)
+    }
+
+    .rn-val {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1.2rem;
+      color: var(--dark)
+    }
+
+    .rn-label {
+      font-size: .65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-top: 2px
+    }
+
+    .rn-card.highlight {
+      background: linear-gradient(135deg, rgba(232, 69, 10, .08), rgba(247, 168, 0, .08));
+      border-color: rgba(232, 69, 10, .2)
+    }
+
+    .recipe-section-title {
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--dark);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .ingredients-list {
+      list-style: none;
+      margin-bottom: 24px
+    }
+
+    .ingredients-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 0;
+      font-size: .88rem;
+      color: var(--text);
+      border-bottom: 1px solid rgba(130, 80, 200, .07)
+    }
+
+    .ingredients-list li:last-child {
+      border: none
+    }
+
+    .ing-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+      margin-top: 5px
+    }
+
+    .instructions-text {
+      font-size: .9rem;
+      color: var(--text);
+      line-height: 1.8;
+      counter-reset: step-count
+    }
+
+    .instruction-step {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(130, 80, 200, .07)
+    }
+
+    .instruction-step:last-child {
+      border: none
+    }
+
+    .step-number {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px
+    }
+
+    .step-text {
+      font-size: .88rem;
+      color: var(--text);
+      line-height: 1.65
+    }
+
+    .recipe-modal-footer {
+      padding: 0 28px 28px;
+      display: flex;
+      gap: 10px
+    }
+
+    .rmf-btn-primary {
+      flex: 1;
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 14px;
+      font-weight: 700;
+      font-size: .95rem;
+      transition: transform .2s;
+      box-shadow: 0 6px 20px rgba(232, 69, 10, .35);
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .rmf-btn-primary:hover {
+      transform: translateY(-2px)
+    }
+
+    .rmf-btn-ghost {
+      flex: 1;
+      background: rgba(130, 80, 200, .1);
+      color: var(--purple);
+      border: none;
+      border-radius: 50px;
+      padding: 14px;
+      font-weight: 700;
+      font-size: .88rem;
+      transition: background .2s;
+      font-family: 'DM Sans', sans-serif
+    }
+
+    .rmf-btn-ghost:hover {
+      background: rgba(130, 80, 200, .18)
+    }
+
+    .camera-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 5, .85);
+      backdrop-filter: blur(12px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 20px
+    }
+
+    .camera-modal.active {
+      display: flex
+    }
+
+    .camera-box {
+      background: var(--dark);
+      border-radius: 28px;
+      padding: 28px;
+      width: 100%;
+      max-width: 400px;
+      border: 1px solid rgba(232, 69, 10, .3);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, .6);
+      position: relative;
+      animation: popIn .3s cubic-bezier(.34, 1.56, .64, 1) both
+    }
+
+    .cam-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px
+    }
+
+    .cam-title {
+      font-family: 'Fraunces', serif;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fff
+    }
+
+    .cam-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .12);
+      color: rgba(255, 255, 255, .6);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      line-height: 1
+    }
+
+    .cam-close:hover {
+      background: rgba(232, 69, 10, .4);
+      color: #fff
+    }
+
+    .cam-viewport {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 1;
+      margin-bottom: 16px
+    }
+
+    .cam-viewport canvas,
+    .cam-viewport video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover;
+      border-radius: 18px;
+      display: block
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #e8450a, #f7a800, transparent);
+      box-shadow: 0 0 12px rgba(232, 69, 10, .8);
+      animation: scanMove 1.8s ease-in-out infinite;
+      display: none;
+      z-index: 5
+    }
+
+    .scan-line.active {
+      display: block
+    }
+
+    .scan-corner {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: #e8450a;
+      border-style: solid;
+      z-index: 6
+    }
+
+    .scan-corner.tl {
+      top: 8px;
+      left: 8px;
+      border-width: 2px 0 0 2px;
+      border-radius: 4px 0 0 0
+    }
+
+    .scan-corner.tr {
+      top: 8px;
+      right: 8px;
+      border-width: 2px 2px 0 0;
+      border-radius: 0 4px 0 0
+    }
+
+    .scan-corner.bl {
+      bottom: 8px;
+      left: 8px;
+      border-width: 0 0 2px 2px;
+      border-radius: 0 0 0 4px
+    }
+
+    .scan-corner.br {
+      bottom: 8px;
+      right: 8px;
+      border-width: 0 2px 2px 0;
+      border-radius: 0 0 4px 0
+    }
+
+    .cam-status {
+      text-align: center;
+      font-size: .78rem;
+      color: rgba(255, 255, 255, .45);
+      margin-bottom: 16px;
+      min-height: 18px
+    }
+
+    .cam-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 50px;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px
+    }
+
+    .cam-btn-primary {
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(232, 69, 10, .45)
+    }
+
+    .cam-btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px)
+    }
+
+    .cam-btn-primary:disabled {
+      opacity: .5;
+      cursor: not-allowed
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none
+    }
+
+    .cam-error {
+      background: rgba(232, 69, 10, .1);
+      border: 1px solid rgba(232, 69, 10, .3);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      color: rgba(255, 255, 255, .7);
+      font-size: .9rem;
+      display: none;
+      margin-bottom: 12px
+    }
+
+    .cam-error.active {
+      display: block
+    }
+
+    .results-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 5, .85);
+      backdrop-filter: blur(12px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1001;
+      padding: 20px
+    }
+
+    .results-modal.active {
+      display: flex
+    }
+
+    .results-box {
+      background: var(--dark);
+      border-radius: 28px;
+      padding: 28px;
+      width: 100%;
+      max-width: 400px;
+      border: 1px solid rgba(232, 69, 10, .3);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, .6);
+      animation: popIn .35s cubic-bezier(.34, 1.56, .64, 1) both;
+      max-height: 90vh;
+      overflow-y: auto
+    }
+
+    .res-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 22px
+    }
+
+    .res-food-name {
+      font-family: 'Fraunces', serif;
+      font-weight: 900;
+      font-size: 1.4rem;
+      color: #fff;
+      line-height: 1.2;
+      text-transform: capitalize
+    }
+
+    .res-sub {
+      font-size: .75rem;
+      color: rgba(255, 255, 255, .4);
+      margin-top: 4px
+    }
+
+    .res-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .12);
+      color: rgba(255, 255, 255, .6);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      flex-shrink: 0;
+      margin-left: 12px
+    }
+
+    .res-close:hover {
+      background: rgba(232, 69, 10, .4);
+      color: #fff
+    }
+
+    .calorie-hero {
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      border-radius: 20px;
+      padding: 22px;
+      text-align: center;
+      margin-bottom: 18px
+    }
+
+    .cal-number {
+      font-family: 'Fraunces', serif;
+      font-size: 3.2rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1
+    }
+
+    .cal-unit {
+      font-size: 1rem;
+      color: rgba(255, 255, 255, .75);
+      font-weight: 500
+    }
+
+    .macros-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px
+    }
+
+    .macro-card {
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center
+    }
+
+    .macro-value {
+      font-family: 'Fraunces', serif;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fff
+    }
+
+    .macro-label {
+      font-size: .68rem;
+      color: rgba(255, 255, 255, .4);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-top: 2px
+    }
+
+    .goal-progress {
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px
+    }
+
+    .goal-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: .8rem;
+      color: rgba(255, 255, 255, .5);
+      margin-bottom: 8px
+    }
+
+    .goal-row span:last-child {
+      color: rgba(255, 255, 255, .8);
+      font-weight: 600
+    }
+
+    .progress-track {
+      height: 6px;
+      background: rgba(255, 255, 255, .1);
+      border-radius: 6px;
+      overflow: hidden
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e8450a, #f7a800);
+      border-radius: 6px;
+      transition: width .8s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .res-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .res-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 50px;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 700;
+      font-size: .95rem;
+      transition: all .2s
+    }
+
+    .res-btn-primary {
+      background: linear-gradient(135deg, #e8450a, #f7a800);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(232, 69, 10, .4)
+    }
+
+    .res-btn-primary:hover {
+      transform: translateY(-2px)
+    }
+
+    .res-btn-ghost {
+      background: rgba(255, 255, 255, .06);
+      color: rgba(255, 255, 255, .6);
+      border: 1px solid rgba(255, 255, 255, .1);
+      font-size: .85rem
+    }
+
+    .res-btn-ghost:hover {
+      background: rgba(255, 255, 255, .1)
+    }
+
+    /* ── Responsive ── */
+    @media(max-width:900px) {
+      .recipes-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media(max-width:780px) {
+      nav {
+        padding: 14px 20px
+      }
+
+      .nav-links {
+        display: none
+      }
+
+      .hamburger {
+        display: flex
+      }
+
+      .scanner-inner,
+      .about-inner {
+        grid-template-columns: 1fr;
+        gap: 36px
+      }
+
+      .footer-inner {
+        grid-template-columns: 1fr 1fr;
+        gap: 28px
+      }
+
+      .hero {
+        padding: 70px 20px 60px
+      }
+
+      section {
+        padding: 60px 20px
+      }
+
+      .macro-summary {
+        grid-template-columns: repeat(3, 1fr)
+      }
+    }
+
+    @media(max-width:500px) {
+      .footer-inner {
+        grid-template-columns: 1fr
+      }
+
+      .about-grid {
+        grid-template-columns: 1fr
+      }
+
+      .hero-stats {
+        gap: 24px
+      }
+
+      .recipe-nutrition {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .recipes-grid {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- AUTH OVERLAY -->
+  <div id="authOverlay">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <div class="auth-logo-blob">🍛</div>
+        <span class="auth-logo-text">eatbycalorie</span>
+      </div>
+      <p class="auth-tagline">India's Smart Desi Calorie Tracker 🇮🇳</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login',this)">Login</button>
+        <button class="auth-tab" onclick="switchAuthTab('signup',this)">Sign Up</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+      <div id="loginForm" class="auth-form">
+        <div><label class="auth-label">Username</label><input class="auth-input" id="loginUser"
+            placeholder="Enter your username" autocomplete="username" /></div>
+        <div><label class="auth-label">Password</label><input class="auth-input" id="loginPass" type="password"
+            placeholder="Enter your password" autocomplete="current-password" /></div>
+        <button class="auth-btn" onclick="doLogin()">Login & Start Tracking →</button>
+      </div>
+      <div id="signupForm" class="auth-form" style="display:none">
+        <div><label class="auth-label">Full Name</label><input class="auth-input" id="signupName"
+            placeholder="Your name (e.g. Rahul Sharma)" /></div>
+        <div class="auth-row">
+          <div><label class="auth-label">Username</label><input class="auth-input" id="signupUser"
+              placeholder="Choose username" /></div>
+          <div><label class="auth-label">Password</label><input class="auth-input" id="signupPass" type="password"
+              placeholder="Min 4 chars" /></div>
+        </div>
+        <div id="signupGoal">
+          <label class="auth-label">Daily Calorie Goal (kcal)</label>
+          <input class="auth-input" id="signupCalGoal" type="number" placeholder="e.g. 2000" value="2000" min="500"
+            max="5000" />
+          <div style="font-size:.72rem;color:rgba(255,255,255,.35);margin-top:5px">Tip: 1500 for weight loss · 2000 for
+            maintenance · 2500+ for muscle gain</div>
+        </div>
+        <button class="auth-btn" onclick="showGoalStep()" id="signupNextBtn">Next: Set Your Goal →</button>
+        <button class="auth-btn" onclick="doSignup()" id="signupDoneBtn" style="display:none">Create Account →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMERA MODAL -->
+  <div id="cameraModal" class="camera-modal">
+    <div class="camera-box">
+      <div class="cam-header">
+        <div class="cam-title">📸 Thali Scanner</div>
+        <button class="cam-close" id="closeCameraBtn">✕</button>
+      </div>
+      <div class="cam-viewport" id="camViewport">
+        <div class="scan-line" id="scanLine"></div>
+        <div class="scan-corner tl"></div>
+        <div class="scan-corner tr"></div>
+        <div class="scan-corner bl"></div>
+        <div class="scan-corner br"></div>
+      </div>
+      <div class="cam-status" id="camStatus">Camera starting…</div>
+      <div class="cam-error" id="camError"></div>
+      <button class="cam-btn cam-btn-primary" id="captureBtn" disabled>
+        <span id="captureBtnText">📸 Capture!</span>
+        <div class="spinner" id="captureSpinner"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- RESULTS MODAL -->
+  <div id="resultsModal" class="results-modal">
+    <div class="results-box">
+      <div class="res-header">
+        <div>
+          <div class="res-food-name" id="resFoodName">Dal Makhani</div>
+          <div class="res-sub">AI Identified · Desi Nutrition DB</div>
+        </div>
+        <button class="res-close" id="closeResultsBtn">✕</button>
+      </div>
+      <div class="calorie-hero">
+        <div class="cal-number" id="resCalories">0</div>
+        <div class="cal-unit">kcal per serving</div>
+      </div>
+      <div class="macros-grid">
+        <div class="macro-card">
+          <div class="macro-value" id="resProtein">0g</div>
+          <div class="macro-label">Protein</div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-value" id="resCarbs">0g</div>
+          <div class="macro-label">Carbs</div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-value" id="resFat">0g</div>
+          <div class="macro-label">Fat</div>
+        </div>
+      </div>
+      <div class="goal-progress">
+        <div class="goal-row"><span>Today's Total</span><span id="resTodayTotal">0 / 2000 kcal</span></div>
+        <div class="progress-track">
+          <div class="progress-fill" id="resProgressBar" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="res-actions">
+        <button class="res-btn res-btn-primary" id="scanAgainBtn">📸 Scan Another</button>
+        <button class="res-btn res-btn-ghost" id="addToCartFromResult">🛒 Add to Meal Log</button>
+        <button class="res-btn res-btn-ghost" id="closeResultsDoneBtn">✓ Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECIPE MODAL -->
+  <div class="recipe-modal-overlay" id="recipeModalOverlay">
+    <div class="recipe-modal-box">
+      <div class="recipe-modal-header">
+        <div>
+          <span class="recipe-modal-emoji" id="rmEmoji">🍛</span>
+          <div class="recipe-modal-name" id="rmName">Dal Makhani</div>
+          <div class="recipe-modal-meta" id="rmMeta">⏱ 65 min · North Indian</div>
+        </div>
+        <button class="recipe-modal-close" onclick="closeRecipeModal()">✕</button>
+      </div>
+      <div class="recipe-modal-body">
+        <div class="recipe-nutrition" id="rmNutrition"></div>
+        <div class="recipe-section-title">📋 Ingredients</div>
+        <ul class="ingredients-list" id="rmIngredients"></ul>
+        <div class="recipe-section-title">👨‍🍳 Instructions</div>
+        <div class="instructions-text" id="rmInstructions"></div>
+      </div>
+      <div class="recipe-modal-footer">
+        <button class="rmf-btn-primary" id="rmAddCart">🛒 Add to Meal Log</button>
+        <button class="rmf-btn-ghost" onclick="closeRecipeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <div id="welcomeBar">
+    Welcome back, <span id="wbName">User</span>! &nbsp;·&nbsp; Daily Goal: <span id="goalDisplay">2000</span> kcal
+    &nbsp;·&nbsp;
+    <a href="#" onclick="logOut()" style="color:var(--primary);font-weight:700">Logout</a>
+  </div>
+  <nav>
+    <div class="nav-logo">
+      <div class="logo-blob">🍛</div><span>eatbycalorie</span>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="#features">How It Works</a>
+      <a href="#recipes">Recipes</a>
+      <a href="#diet">Diet Plans</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <button class="btn" id="navStartBtn">Scan My Meal</button>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-doodle-area">
+      <svg class="doodle float" style="top:70px;left:4%" width="58" height="58" viewBox="0 0 58 58">
+        <ellipse cx="29" cy="29" rx="24" ry="12" fill="#f5c87a" stroke="#e09b30" stroke-width="2" />
+        <ellipse cx="29" cy="26" rx="18" ry="8" fill="#f7d99a" opacity=".7" />
+      </svg>
+      <svg class="doodle float2" style="top:75px;right:6%" width="70" height="60" viewBox="0 0 70 60">
+        <path d="M8 28 Q35 52 62 28" fill="#c85a00" stroke="#a04400" stroke-width="1.5" />
+        <ellipse cx="35" cy="26" rx="27" ry="14" fill="#f77f00" />
+        <ellipse cx="35" cy="23" rx="22" ry="10" fill="#f9a234" />
+      </svg>
+      <svg class="doodle float3" style="bottom:130px;left:2.5%" width="72" height="40" viewBox="0 0 72 40">
+        <ellipse cx="36" cy="28" rx="33" ry="10" fill="#d4a24c" />
+        <ellipse cx="36" cy="20" rx="28" ry="9" fill="#f0c56a" />
+      </svg>
+      <svg class="doodle float2" style="bottom:110px;right:4%" width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="16" cy="24" r="10" fill="#c06028" />
+        <circle cx="48" cy="24" r="10" fill="#c06028" />
+        <circle cx="32" cy="44" r="10" fill="#c06028" />
+      </svg>
+    </div>
+    <div class="hero-badge">🇮🇳 &nbsp; India's Desi Calorie Tracker</div>
+    <h1>Track Your Meals,<br /><span class="highlight">Stay Healthy</span> Yaar!</h1>
+    <p>From dal-chawal to dosa — identify any Indian dish with AI and track its calories instantly.</p>
+    <p class="desi-quote">"Pehle pet pooja, phir kaam duja — par calorie ka hisaab zaroor rakhna!" 🙏</p>
+    <div class="hero-btns">
+      <button class="btn" id="heroStartBtn">Scan My Meal →</button>
+      <a href="#features" class="btn-outline">How It Works</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><strong>24</strong><span>Desi Dishes</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><strong>8</strong><span>Diet Plans</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><strong>Free</strong><span>To Use</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><strong>AI</strong><span>Powered</span></div>
+    </div>
+  </section>
+
+  <!-- SEARCH -->
+  <div class="search-section">
+    <div class="search-wrap">
+      <input type="text" id="globalSearch" placeholder="🔍  Search dishes... Dal Makhani, Butter Chicken, Dosa..."
+        autocomplete="off" />
+      <span class="search-icon">🔍</span>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+    <p class="search-hint">24 real Indian dishes with full nutrition data — search and add to your meal log</p>
+  </div>
+
+  <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none"
+    style="display:block;margin-top:-2px;background:rgba(255,255,255,.65)">
+    <path d="M0 0 Q360 48 720 24 Q1080 0 1440 32 L1440 48 L0 48 Z" fill="rgba(240,236,252,.8)" />
+  </svg>
+
+  <!-- HOW IT WORKS -->
+  <section id="features" class="how reveal">
+    <div class="how-bg"></div>
+    <div class="section-pill">How It Works</div>
+    <h2 class="section-title">Your health journey in <em style="color:var(--primary);font-style:italic">just 3 easy
+        steps</em></h2>
+    <p class="section-sub">No complicated setup — snap a photo, track your meal, eat smart.</p>
+    <div class="steps">
+      <div class="step" style="border-color:rgba(232,69,10,.18)">
+        <div class="step-num">1</div>
+        <div class="step-icon-wrap" style="background:#fff1eb">📸</div>
+        <h3>Scan Your Thali</h3>
+        <p>Photograph any Indian dish and our AI recognises it instantly.</p>
+      </div>
+      <div class="step" style="border-color:rgba(45,190,138,.3)">
+        <div class="step-num">2</div>
+        <div class="step-icon-wrap" style="background:#e6faf4">📊</div>
+        <h3>Calories & Macros</h3>
+        <p>Protein, carbs, fat, sugar, fibre — all from real nutritional data.</p>
+      </div>
+      <div class="step" style="border-color:rgba(247,168,0,.35)">
+        <div class="step-num">3</div>
+        <div class="step-icon-wrap" style="background:#fff8e6">🎯</div>
+        <h3>Reach Your Goals</h3>
+        <p>Track against your personalised daily calorie goal.</p>
+      </div>
+      <div class="step" style="border-color:rgba(156,92,236,.3)">
+        <div class="step-num">4</div>
+        <div class="step-icon-wrap" style="background:#ede8fb">🔥</div>
+        <h3>Build a Streak</h3>
+        <p>Log meals daily, keep your streak alive, build healthy habits.</p>
+      </div>
+    </div>
+  </section>
+
+  <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none"
+    style="display:block;background:rgba(255,255,255,.65)">
+    <path d="M0 32 Q360 0 720 24 Q1080 48 1440 16 L1440 48 L0 48 Z" fill="rgba(240,236,252,.8)" />
+  </svg>
+
+  <!-- SCANNER -->
+  <section id="scanner" class="scanner reveal">
+    <div class="scanner-inner">
+      <div>
+        <div class="scan-phone">
+          <div class="scan-bowl">🍛</div>
+          <div class="scan-tags"><span class="scan-tag">Dal Makhani</span><span class="scan-tag">Basmati
+              Rice</span><span class="scan-tag">Ghee</span></div>
+          <div class="scan-rating"><span class="emoji">😊</span><span class="label">Ghar ka Khana!</span><span
+              class="cal">280 kcal</span></div>
+          <div class="macros">
+            <div class="macro-circle" style="border:2.5px solid #f7a800"><strong>11g</strong><span>Fat</span></div>
+            <div class="macro-circle" style="border:2.5px solid #2dbe8a"><strong>13g</strong><span>Protein</span></div>
+            <div class="macro-circle" style="border:2.5px solid #e8450a"><strong>32g</strong><span>Carbs</span></div>
+          </div>
+          <div style="margin-top:16px;height:4px;background:#ede8fb;border-radius:4px;overflow:hidden">
+            <div id="scanBar"
+              style="height:100%;width:0%;background:linear-gradient(90deg,#9c5cec,#5b8dee);border-radius:4px;transition:width 2s ease">
+            </div>
+          </div>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:6px;text-align:center" id="scanLabel">Analysing your
+            thali…</p>
+        </div>
+      </div>
+      <div>
+        <div class="section-pill">AI Thali Scanner</div>
+        <h2 class="section-title" style="text-align:left">Photograph your thali,<br />get calories instantly!</h2>
+        <p class="section-sub" style="text-align:left;margin:0 0 28px">Our AI recognises 24 Indian dishes instantly —
+          dal, sabzi, roti, rice, biryani, the lot. Real nutritional data, not estimates.</p>
+        <ul class="feature-list">
+          <li><span class="check">✓</span>Full macros — protein, carbs, fat, sugar, fibre</li>
+          <li><span class="check">✓</span>Regional dishes — Gujarati, South Indian, Punjabi</li>
+          <li><span class="check">✓</span>Street food — pani puri, bhel, vada pav included</li>
+          <li><span class="check">✓</span>Tracks against your personal daily calorie goal</li>
+          <li><span class="check">✓</span>Daily streak to keep you consistent</li>
+        </ul>
+        <button class="btn" id="scannerTryBtn">Try the Scanner →</button>
+      </div>
+    </div>
+  </section>
+
+  <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none"
+    style="display:block;background:rgba(240,236,252,.8)">
+    <path d="M0 16 Q360 48 720 20 Q1080 0 1440 28 L1440 48 L0 48 Z" fill="rgba(255,255,255,.65)" />
+  </svg>
+
+  <!-- RECIPES -->
+  <section id="recipes" class="recipes reveal">
+    <div class="section-pill">Desi Recipes</div>
+    <h2 class="section-title">Home-style recipes, <span style="color:var(--secondary);font-style:italic">the healthy
+        way</span></h2>
+    <p class="section-sub">All 24 dishes with real ingredients, step-by-step instructions and accurate nutrition. Click
+      📖 to view recipe, + to add to your log.</p>
+    <div class="recipe-filter-bar">
+      <button class="rfbtn active" onclick="filterRecipes('all',this)">Everything 🍽️</button>
+      <button class="rfbtn" onclick="filterRecipes('veg',this)">Veg 🥦</button>
+      <button class="rfbtn" onclick="filterRecipes('nonveg',this)">Non-Veg 🍗</button>
+      <button class="rfbtn" onclick="filterRecipes('south',this)">South Indian 🥥</button>
+      <button class="rfbtn" onclick="filterRecipes('street',this)">Street Food 🛺</button>
+      <button class="rfbtn" onclick="filterRecipes('sweet',this)">Meetha 🍮</button>
+      <button class="rfbtn" onclick="filterRecipes('healthy',this)">Healthy 🥗</button>
+    </div>
+    <div class="recipes-grid" id="recipesGrid"></div>
+  </section>
+
+  <!-- QUOTE -->
+  <div class="quote-strip reveal">
+    <blockquote>"Good health is the real wealth — and now you can actually keep count of it!"</blockquote>
+    <cite>— Eatbycalorie Team, India</cite>
+  </div>
+
+  <!-- DIET PLANS -->
+  <section id="diet" class="diet reveal">
+    <div class="section-pill">Indian Diet Plans</div>
+    <h2 class="section-title">Choose your <span style="color:var(--teal);font-style:italic">plan</span></h2>
+    <p class="section-sub">Customise your desi lifestyle. Click a card to see recommended foods!</p>
+    <div style="max-width:440px;margin:0 auto 32px;position:relative">
+      <input type="text" id="dietSearch" placeholder="🥗  Search diet plans..." autocomplete="off"
+        style="width:100%;padding:13px 20px;border-radius:50px;border:2px solid rgba(130,80,200,.2);font-size:.95rem;font-family:'DM Sans',sans-serif;background:rgba(248,245,255,.9);color:var(--dark);outline:none;transition:border-color .2s" />
+    </div>
+    <div class="diet-grid" id="dietGrid"></div>
+  </section>
+
+  <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none"
+    style="display:block;background:rgba(240,236,252,.7)">
+    <path d="M0 36 Q360 10 720 28 Q1080 44 1440 8 L1440 48 L0 48 Z" fill="rgba(255,255,255,.65)" />
+  </svg>
+
+  <!-- ABOUT -->
+  <section id="about" class="about reveal">
+    <div class="about-inner">
+      <div>
+        <div class="section-pill">About Us</div>
+        <h2 class="section-title" style="text-align:left">Desi Khana, <span
+            style="color:var(--primary);font-style:italic">Smart Tracking</span></h2>
+        <p class="section-sub" style="text-align:left;margin:0 0 32px">Eatbycalorie is built for India — where
+          dal-chawal gets tracked just as easily as a restaurant meal.</p>
+        <div class="about-grid">
+          <div class="about-card"><span class="about-icon">🎯</span>
+            <h4>What We Do</h4>
+            <p>Scan desi dishes with AI and get instant, accurate nutrition data.</p>
+          </div>
+          <div class="about-card"><span class="about-icon">🚀</span>
+            <h4>Our Mission</h4>
+            <p>Make calorie tracking effortless for every Indian, in every kitchen.</p>
+          </div>
+          <div class="about-card"><span class="about-icon">✨</span>
+            <h4>Why Choose Us</h4>
+            <p>24 Indian dishes, real nutritional data, personalised goals.</p>
+          </div>
+          <div class="about-card"><span class="about-icon">🇮🇳</span>
+            <h4>Our Vision</h4>
+            <p>An India where people eat smart — not less.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="about-big-card">
+          <h3>"When you understand your diet, you understand your health."</h3>
+          <p>We understand Indian food — ghee ka tadka, regional variations, street food portions — our data covers it
+            all accurately.</p>
+          <div class="about-stats">
+            <div class="about-stat"><strong>24</strong><span>Desi Dishes</span></div>
+            <div class="about-stat"><strong>8</strong><span>Diet Plans</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="testimonials reveal">
+    <div class="section-pill">User Reviews</div>
+    <h2 class="section-title">What our users are <span style="color:var(--secondary);font-style:italic">saying</span>
+    </h2>
+    <div class="test-grid">
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-text">"From dal-chawal to pav bhaji — everything is tracked accurately. Brilliant, yaar!"</p>
+        <div class="test-author">
+          <div class="test-avatar" style="background:linear-gradient(135deg,#e8450a,#f7a800)">RP</div>
+          <div>
+            <div class="test-name">Rohit Patel, Ahmedabad</div>
+            <div class="test-role">Lost 8 kg in 3 months</div>
+          </div>
+        </div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-text">"Tracking farali food during Navratri was always a headache. This app made it so simple!"
+        </p>
+        <div class="test-author">
+          <div class="test-avatar" style="background:linear-gradient(135deg,#2dbe8a,#a8e063)">PS</div>
+          <div>
+            <div class="test-name">Priya Shah, Surat</div>
+            <div class="test-role">Maintaining a healthy weight</div>
+          </div>
+        </div>
+      </div>
+      <div class="test-card">
+        <div class="stars">★★★★★</div>
+        <p class="test-text">"Tracking chicken curry and roti after the gym takes one second. I'm finally hitting
+          protein goals!"</p>
+        <div class="test-author">
+          <div class="test-avatar" style="background:linear-gradient(135deg,#f7a800,#e8450a)">AK</div>
+          <div>
+            <div class="test-name">Arjun Kumar, Mumbai</div>
+            <div class="test-role">5 kg muscle gain</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="contact" class="cta-banner reveal">
+    <h2>What are you waiting for? 🙌</h2>
+    <p>Start logging your meals today.</p>
+    <p class="cta-desi">"Sehat ka safar aaj hi shuru karo!" 😄</p>
+    <button class="btn-white" id="ctaStartBtn">Scan My Meal Now</button>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <div class="footer-logo">
+          <div class="logo-blob" style="width:36px;height:36px;font-size:18px">🍛</div>eatbycalorie
+        </div>
+        <p class="footer-desc">India's AI calorie tracker. Desi food, desi style, intelligent tracking — eat well, live
+          well.</p>
+        <div class="footer-social">
+          <div class="social-btn">📘</div>
+          <div class="social-btn">🐦</div>
+          <div class="social-btn">📸</div>
+          <div class="social-btn">▶</div>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4><a href="#">AI Scanner</a><a href="#">Recipes</a><a href="#">Diet Plans</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4><a href="#">About Us</a><a href="#">Blog</a><a href="#">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4><a href="#">Privacy</a><a href="#">Terms</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Eatbycalorie — Made with ❤️ in India 🇮🇳</p>
+    </div>
+  </footer>
+
+  <!-- FLOATING BUTTONS -->
+  <button class="cart-fab" onclick="openCart()">🛒 Meal Log <span class="cart-fab-count"
+      id="cartCount">0</span></button>
+  <button class="streak-fab" onclick="openStreak()">🔥 <span id="streakFabNum">0</span> day streak</button>
+
+  <!-- CART MODAL -->
+  <div class="modal-overlay" id="cartModal" onclick="if(event.target===this){closeModal('cartModal')}">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Today's Meal Log 🍽️</div>
+      <div class="modal-sub">Add dishes from recipes or via search — resets at midnight</div>
+      <ul class="cart-list" id="cartList">
+        <li class="cart-empty">No meals logged yet — go pick something tasty! 😋</li>
+      </ul>
+      <div id="cartTotalsSection" style="display:none">
+        <div class="cart-total-row">
+          <div>
+            <div class="label">Total Calories</div>
+            <div class="total-sub" id="cartGoalText">Goal: 2000 kcal</div>
+          </div>
+          <div style="text-align:right">
+            <div class="total-cal" id="cartTotal">0</div>
+            <div class="total-sub">kcal today</div>
+          </div>
+        </div>
+        <div class="macro-summary" id="macroSummary"></div>
+        <div class="cal-bar-wrap">
+          <div class="cal-bar-label"><span>0 kcal</span><span id="calBarGoalLabel">2000 kcal goal</span></div>
+          <div class="cal-bar-track">
+            <div class="cal-bar-fill" id="calBarFill" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="verdict-box" id="verdictBox"></div>
+        <div class="cart-actions">
+          <button class="cart-btn-clear" onclick="clearCart()">Clear All</button>
+          <button class="cart-btn-verdict" onclick="showVerdict()">How was my day? ✨</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STREAK MODAL -->
+  <div class="modal-overlay" id="streakModal" onclick="if(event.target===this){closeModal('streakModal')}">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Your Streak 🔥</div>
+      <div class="modal-sub">Log at least one meal each day to keep your streak alive</div>
+      <div class="streak-header">
+        <div class="streak-fire">🔥</div>
+        <div>
+          <div class="streak-num" id="streakNum">0</div>
+          <div class="streak-label">day streak — keep going!</div>
+        </div>
+      </div>
+      <div class="streak-week" id="streakWeek"></div>
+      <div class="streak-tips">
+        <h4>🌟 Tips to keep your streak alive</h4>
+        <div class="streak-tip"><span class="streak-tip-icon">⏰</span>Log meals at the same time each day — morning chai
+          is a great trigger.</div>
+        <div class="streak-tip"><span class="streak-tip-icon">📸</span>Snap your thali before eating — takes 2 seconds.
+        </div>
+        <div class="streak-tip"><span class="streak-tip-icon">🎯</span>Even logging just one meal counts for the day's
+          streak!</div>
+        <div class="streak-tip"><span class="streak-tip-icon">🏆</span>7-day streaks show your consistency. 30-day
+          streaks are legendary!</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BACKEND_URL = "http://127.0.0.1:8000";
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/aq8jSZ7rh/";
+
+    const FOODS_DB = [{ "name": "Dal Makhani", "cuisine": "North Indian", "time": "65", "instructions": "Wash and soak black lentils and kidney beans overnight in plenty of water. Drain and pressure cook with salt and turmeric for 6-8 whistles until completely soft. Heat butter and oil in a heavy-bottomed pan. Add cumin seeds and let them splutter. Add chopped onions and sauté until golden brown. Add ginger-garlic paste and cook for 2 minutes. Add tomato puree, red chilli powder, and coriander powder. Cook the masala until oil separates, about 10 minutes. Add the cooked lentils and beans along with their cooking liquid. Mash some lentils to thicken the dal. Simmer on low heat for 30-40 minutes, stirring occasionally. Stir in fresh cream and garam masala. Simmer for another 10 minutes. Garnish with butter and cream. Serve hot with naan or rice.", "ingredients": "1 cup whole black lentils (urad dal), 1/4 cup red kidney beans (rajma), 2 tablespoons butter, 1 tablespoon oil, 1 large onion (finely chopped), 2 medium tomatoes (pureed), 1 tablespoon ginger-garlic paste, 1/2 cup fresh cream, 1 teaspoon cumin seeds, 1/2 teaspoon turmeric powder, 1 teaspoon red chilli powder, 1 teaspoon coriander powder, 1 teaspoon garam masala, salt to taste, water as required", "calories": 280.0, "carbs": 32.0, "protein": 13.0, "fat": 11.0, "sugar": 1.5, "fibre": 7.5, "sodium": 480.0, "emoji": "🍛", "type": "veg" }, { "name": "Roti Sabzi", "cuisine": "North Indian", "time": "30", "instructions": "To make roti, mix whole wheat flour with salt and water. Knead into a smooth, soft dough. Rest for 15-20 minutes covered. Divide into equal balls, roll each into a thin round using a rolling pin. Cook on a hot tawa (griddle) on medium heat. Flip when small bubbles appear and cook the other side. Apply ghee and keep covered. For sabzi, heat oil in a pan, add cumin seeds and asafoetida. Add sliced onions and sauté until translucent. Add ginger-garlic paste and cook for 1 minute. Add chopped tomatoes and cook until soft. Add turmeric, red chilli powder, and coriander powder. Add the vegetables, mix well, and cook covered on medium heat until tender, stirring occasionally. Add garam masala and salt. Garnish with fresh coriander. Serve hot roti with sabzi.", "ingredients": "2 cups whole wheat flour (atta), water to knead, salt to taste, 1 teaspoon oil or ghee for dough, 2 cups mixed seasonal vegetables (potato, cauliflower, peas, carrot), 1 large onion (sliced), 2 medium tomatoes (chopped), 1 tablespoon oil, 1 teaspoon cumin seeds, 1/4 teaspoon asafoetida, 1/2 teaspoon turmeric powder, 1 teaspoon red chilli powder, 1 teaspoon coriander powder, 1/2 teaspoon garam masala, fresh coriander leaves to garnish", "calories": 210.0, "carbs": 34.0, "protein": 6.5, "fat": 5.5, "sugar": 2.0, "fibre": 4.5, "sodium": 320.0, "emoji": "🫓", "type": "veg" }, { "name": "Dal Chawal", "cuisine": "Indian", "time": "35", "instructions": "Wash and soak toor dal for 30 minutes. Pressure cook dal with turmeric, salt and water for 3-4 whistles until soft and mushy. Mash well and set aside. Wash basmati rice thoroughly and soak for 20 minutes. Cook rice in a pot with water in 1:2 ratio until fluffy and each grain is separate. Fluff with a fork and keep covered. For the dal tadka, heat ghee in a pan. Add cumin seeds and let them crackle. Add asafoetida, then onions and sauté until golden. Add ginger-garlic paste and cook for 2 minutes. Add chopped tomatoes and cook until they turn soft and oil separates. Add red chilli powder and coriander powder. Pour this tempering into the cooked dal, mix well. Adjust consistency with water and simmer for 5 minutes. Finish with garam masala and lemon juice. Serve hot dal over steamed rice with a dollop of ghee.", "ingredients": "1 cup toor dal (split pigeon peas), 1.5 cups basmati rice, 1 tablespoon ghee, 1 medium onion (finely chopped), 2 medium tomatoes (chopped), 1 tablespoon ginger-garlic paste, 1 teaspoon cumin seeds, 1/4 teaspoon asafoetida (hing), 1/2 teaspoon turmeric powder, 1 teaspoon red chilli powder, 1 teaspoon coriander powder, 1/2 teaspoon garam masala, salt to taste, fresh coriander leaves to garnish, lemon juice to taste", "calories": 350.0, "carbs": 62.0, "protein": 14.0, "fat": 6.0, "sugar": 1.5, "fibre": 5.0, "sodium": 280.0, "emoji": "🍚", "type": "veg" }, { "name": "Masala Dosa", "cuisine": "South Indian", "time": "30", "instructions": "Soak rice, urad dal and fenugreek seeds separately for 6-8 hours. Grind urad dal to a smooth fluffy batter. Grind rice coarsely. Mix both batters, add salt, and ferment overnight or for 8-10 hours until the batter doubles and turns slightly sour. For the masala, heat oil in a pan, add mustard seeds and let them splutter. Add urad dal, curry leaves, green chillies, and sliced onions. Sauté until onions turn soft. Add turmeric powder and mix. Add boiled mashed potatoes, salt, and mix well. Cook for 2-3 minutes. Garnish with coriander leaves. To make dosa, heat a flat tawa, pour a ladle of batter and spread in circular motion to make a thin crepe. Drizzle oil around edges. Once crisp and golden, place a spoonful of potato masala in the center. Fold dosa over the filling. Serve hot with coconut chutney and sambar.", "ingredients": "2 cups raw rice, 1/2 cup urad dal, 1/2 teaspoon fenugreek seeds, salt to taste, oil for cooking dosa; For masala filling: 3 large potatoes (boiled and mashed), 1 large onion (sliced), 2 green chillies (slit), 1 sprig curry leaves, 1 teaspoon mustard seeds, 1/2 teaspoon urad dal, 1/2 teaspoon turmeric powder, 2 tablespoons oil, salt to taste, fresh coriander leaves", "calories": 230.0, "carbs": 35.0, "protein": 6.0, "fat": 7.0, "sugar": 1.5, "fibre": 3.0, "sodium": 430.0, "emoji": "🥞", "type": "south" }, { "name": "Idli Sambar", "cuisine": "South Indian", "time": "60", "instructions": "Soak idli rice, urad dal and fenugreek seeds separately for 6 hours. Grind urad dal to a smooth, fluffy batter. Grind rice to a slightly coarse batter. Combine both, add salt and ferment overnight or 8 hours. Pour batter into greased idli moulds and steam for 10-12 minutes until a toothpick comes out clean. Rest for 2 minutes before unmoulding. For sambar, pressure cook toor dal with turmeric until soft and mash well. Soak tamarind in warm water and extract juice. Heat oil in a pan, add mustard seeds, dried red chillies, asafoetida, and curry leaves. Add shallots and cook until soft. Add chopped vegetables and sauté for 3 minutes. Add tamarind water, sambar powder, and salt. Boil until vegetables are tender. Add mashed dal, mix well, and simmer for 10 minutes. Serve hot idlis with sambar and coconut chutney.", "ingredients": "For idli: 2 cups idli rice, 1 cup urad dal, 1/2 teaspoon fenugreek seeds, salt to taste; For sambar: 1 cup toor dal, 1 cup mixed vegetables (drumstick, brinjal, tomato, shallots), 2 tablespoons sambar powder, 1 small lemon-sized tamarind, 1/2 teaspoon mustard seeds, 1/4 teaspoon asafoetida, 1 sprig curry leaves, 2 dried red chillies, 1/2 teaspoon turmeric, 2 teaspoons oil, salt to taste", "calories": 200.0, "carbs": 38.0, "protein": 9.0, "fat": 2.0, "sugar": 1.0, "fibre": 5.5, "sodium": 520.0, "emoji": "🍥", "type": "south" }, { "name": "Butter Chicken", "cuisine": "North Indian", "time": "50", "instructions": "Marinate chicken with curd, ginger-garlic paste, red chilli powder, turmeric, lemon juice, and salt. Rest for at least 2 hours or overnight. Grill or pan-fry the marinated chicken until slightly charred and cooked through. Set aside. For the makhani gravy, heat butter and oil in a pan. Add chopped onions and cook until soft. Add ginger-garlic paste and sauté for 2 minutes. Add tomato puree, coriander powder, and red chilli powder. Cook on medium heat until the oil separates, about 15 minutes. Cool slightly and blend into a smooth sauce. Strain through a sieve. Return the gravy to the pan, add the grilled chicken pieces. Stir in fresh cream, cashew paste, and kasuri methi. Simmer for 10 minutes. Adjust salt, add honey for balance. Serve hot with naan or jeera rice.", "ingredients": "500g chicken (boneless), 1/2 cup curd, 1 tablespoon ginger-garlic paste, 1 teaspoon red chilli powder, 1/2 teaspoon turmeric, 1 tablespoon lemon juice; For gravy: 3 large tomatoes (pureed), 1 large onion (chopped), 2 tablespoons butter, 1 tablespoon oil, 1/2 cup fresh cream, 1 tablespoon cashew paste, 1 teaspoon garam masala, 1 teaspoon kasuri methi, 1 tablespoon honey", "calories": 380.0, "carbs": 12.0, "protein": 32.0, "fat": 22.0, "sugar": 4.0, "fibre": 1.5, "sodium": 780.0, "emoji": "🍗", "type": "nonveg" }, { "name": "Mutton Biryani", "cuisine": "Hyderabadi", "time": "90", "instructions": "Marinate mutton with curd, ginger-garlic paste, red chilli powder, coriander powder, turmeric, biryani masala, salt, and half the fried onions. Marinate for at least 2 hours. Fry sliced onions in oil until deep golden and crispy. Parboil soaked basmati rice with whole spices, salt, and water until 70% cooked. Drain. Heat ghee in a heavy-bottomed pot. Add marinated mutton and cook on medium heat until 80% cooked and masala thickens. Layer parboiled rice over the mutton. Sprinkle fried onions, saffron milk, mint, and coriander on top. Seal the pot with dough or a tight lid. Cook on dum (low heat) for 25-30 minutes. Let it rest for 10 minutes before opening. Gently mix from the sides. Serve with raita and salad.", "ingredients": "500g mutton (bone-in), 2 cups basmati rice (soaked), 2 large onions (for frying), 1 cup curd, 1 tablespoon ginger-garlic paste, 3 tablespoons ghee, 1/2 teaspoon saffron in warm milk, 1 teaspoon red chilli powder, 1 teaspoon biryani masala, whole spices (bay leaves, cloves, cardamom, cinnamon), fresh mint and coriander", "calories": 490.0, "carbs": 55.0, "protein": 24.0, "fat": 18.0, "sugar": 2.5, "fibre": 3.0, "sodium": 720.0, "emoji": "🍖", "type": "nonveg" }, { "name": "Egg Curry", "cuisine": "Indian", "time": "40", "instructions": "Hard boil the eggs for 10-12 minutes. Peel and make shallow cuts. Optionally shallow fry eggs in oil with a pinch of turmeric and chilli powder until lightly golden. Set aside. Heat oil in a pan, add cumin seeds and bay leaf. When cumin crackles, add finely chopped onions and sauté until deep golden brown. Add ginger-garlic paste and cook for 2 minutes. Add tomato puree and cook until oil separates, about 8-10 minutes. Add turmeric, red chilli powder, coriander powder, and salt. Add half a cup of warm water to make a gravy. Bring to a simmer. Gently add the boiled eggs. Simmer for 5-7 minutes. Add garam masala. Garnish with fresh coriander. Serve hot with roti or steamed rice.", "ingredients": "4 eggs (hard boiled), 2 medium onions (finely chopped), 2 medium tomatoes (pureed), 1 tablespoon ginger-garlic paste, 2 tablespoons oil, 1/2 teaspoon cumin seeds, 1 bay leaf, 1/2 teaspoon turmeric, 1 teaspoon red chilli powder, 1 teaspoon coriander powder, 1/2 teaspoon garam masala, salt to taste, fresh coriander", "calories": 230.0, "carbs": 10.0, "protein": 16.0, "fat": 14.0, "sugar": 2.0, "fibre": 2.5, "sodium": 580.0, "emoji": "🥘", "type": "nonveg" }, { "name": "Pav Bhaji", "cuisine": "Maharashtra", "time": "75", "instructions": "Boil and mash potatoes along with peas and cauliflower. Heat butter and oil in a large flat pan or tawa. Add finely chopped onions and sauté until soft. Add ginger-garlic paste and cook for 2 minutes. Add finely chopped tomatoes and cook until completely soft and mushy. Add capsicum and sauté for 2 minutes. Add turmeric, red chilli powder, and pav bhaji masala. Mix well. Add the mashed vegetables and mix thoroughly using a potato masher. Add water in small amounts to adjust consistency. Cook for 5-7 minutes, stirring and mashing continuously. Adjust salt. Finish with butter on top. Toast pav buns with butter until golden. Garnish bhaji with chopped onion, coriander, and a squeeze of lemon. Serve bhaji with buttered pav.", "ingredients": "3 medium potatoes (boiled and mashed), 1 cup mixed vegetables (peas, cauliflower, carrot, capsicum), 1 large onion, 2 medium tomatoes, 1 tablespoon ginger-garlic paste, 2 tablespoons pav bhaji masala, 2 tablespoons butter, 1 tablespoon oil, 1/2 teaspoon turmeric, 1 teaspoon red chilli powder, salt to taste, 6-8 pav buns, fresh coriander, lemon wedges", "calories": 380.0, "carbs": 55.0, "protein": 10.0, "fat": 12.0, "sugar": 5.0, "fibre": 7.0, "sodium": 890.0, "emoji": "🥙", "type": "street" }, { "name": "Pani Puri", "cuisine": "Indian Street Food", "time": "40", "instructions": "For the puris, mix semolina, maida, baking soda, and salt. Add water gradually and knead into a very stiff dough. Rest for 20 minutes. Divide into small equal portions. Roll each into a very thin, small round disc. Heat oil for deep frying on medium heat. Fry the puris in batches, pressing gently so they puff up. Fry until golden and crispy. Drain and cool completely. For pani, grind mint, coriander, green chillies, and ginger into a paste. Mix with tamarind pulp, roasted cumin powder, chaat masala, black salt, and cold water. Stir, strain, and chill. For the filling, mix mashed potatoes with sprouted moong, chickpeas, chaat masala, red chilli powder, and salt. Gently crack a small hole in each puri. Fill with a spoonful of potato mixture. Dip in the chilled spiced pani and eat immediately.", "ingredients": "For puri: 1 cup semolina (sooji), 2 tablespoons maida, 1/2 teaspoon baking soda, salt, oil for frying; For pani: 1 cup fresh mint, 1/2 cup coriander, 2 green chillies, 1 tablespoon tamarind pulp, 1 teaspoon roasted cumin, chaat masala, black salt, 4 cups cold water; For filling: 2 boiled potatoes, sprouted moong, boiled chickpeas, chaat masala", "calories": 180.0, "carbs": 30.0, "protein": 4.5, "fat": 5.5, "sugar": 3.0, "fibre": 2.8, "sodium": 580.0, "emoji": "🫙", "type": "street" }, { "name": "Vada Pav", "cuisine": "Maharashtra", "time": "45", "instructions": "For the vada filling, heat oil in a pan. Add mustard seeds and let them crackle. Add curry leaves, green chillies, and garlic. Sauté for 30 seconds. Add mashed potatoes and turmeric, mix well. Add salt and cook for 2 minutes. Remove from heat and allow to cool. Divide into equal portions and shape into smooth balls. For the gram flour batter, mix besan with turmeric, baking soda, salt, and water to form a smooth, thick batter. Heat oil for deep frying. Dip each potato ball into the batter, coating evenly, and slide into hot oil. Fry on medium heat, turning occasionally, until golden and crisp on all sides. Drain on paper towels. For serving, slit pav buns. Spread dry garlic chutney on one side and green chutney on the other. Place a hot vada in the center. Serve with tamarind chutney.", "ingredients": "For vada: 3 large potatoes (boiled and mashed), 1 tablespoon oil, 1 teaspoon mustard seeds, 8-10 curry leaves, 2 green chillies, 5-6 garlic cloves, 1/2 teaspoon turmeric, salt; For batter: 1 cup gram flour (besan), 1/4 teaspoon turmeric, a pinch of baking soda, salt, water; For serving: 6 pav buns, green chutney, dry garlic chutney, tamarind chutney", "calories": 290.0, "carbs": 44.0, "protein": 7.0, "fat": 9.5, "sugar": 2.5, "fibre": 3.2, "sodium": 490.0, "emoji": "🍔", "type": "street" }, { "name": "Gulab Jamun", "cuisine": "Indian", "time": "55", "instructions": "Prepare the sugar syrup first. Combine sugar and water in a pan and bring to a boil, stirring until sugar dissolves. Add crushed cardamom, saffron strands, and rose water. Simmer for 8-10 minutes until the syrup reaches a one-string consistency. Keep warm on very low heat. For the jamuns, grate or crumble khoya into a smooth texture. Mix khoya, maida, sooji, baking soda, and ghee. Gently knead into a smooth soft dough, adding milk a teaspoon at a time if needed. Do not over-knead. Divide into equal small portions and roll into smooth crack-free balls. Heat ghee or oil on medium-low heat. Fry the jamuns in batches on low to medium-low heat, rolling them gently with a slotted spoon for even browning. Fry slowly until they turn a deep reddish-brown color all over. Remove and immediately transfer to warm sugar syrup. Let them soak for at least 30 minutes. Serve warm or at room temperature.", "ingredients": "For jamun: 200g khoya (mawa), 3 tablespoons maida, 1 tablespoon semolina (sooji), 1/4 teaspoon baking soda, 1 tablespoon ghee, 2 tablespoons milk; For sugar syrup: 2 cups sugar, 1 cup water, 4-5 cardamom pods, 1 teaspoon rose water, saffron strands; Oil or ghee for deep frying", "calories": 310.0, "carbs": 50.0, "protein": 6.0, "fat": 10.0, "sugar": 38.0, "fibre": 0.5, "sodium": 120.0, "emoji": "🍮", "type": "sweet" }, { "name": "Kheer", "cuisine": "Indian", "time": "60", "instructions": "Rinse and soak basmati rice in water for 30 minutes. Drain and set aside. Bring full-fat milk to a boil in a heavy-bottomed pan, stirring constantly. Once boiling, add the drained rice and stir well. Reduce heat to medium-low. Cook the rice in milk, stirring frequently, scraping down the sides. This process takes 30-40 minutes. Once the rice is fully cooked and the kheer has thickened to a creamy, flowing consistency, add sugar and stir until dissolved. Add cardamom powder, saffron milk, and rose water. Stir well and cook for another 5 minutes. Add most of the nuts and raisins. Remove from heat. The kheer will thicken further as it cools. Serve warm or chilled, garnished with slivered pistachios, almonds, and saffron strands.", "ingredients": "1 litre full-fat milk, 1/4 cup basmati rice (soaked), 1/2 cup sugar, 4-5 cardamom pods (powdered), saffron strands in 2 tablespoons warm milk, 2 tablespoons blanched almonds, 2 tablespoons cashews, 1 tablespoon raisins, 1 tablespoon pistachios, 1 teaspoon rose water (optional)", "calories": 260.0, "carbs": 40.0, "protein": 7.0, "fat": 8.0, "sugar": 28.0, "fibre": 0.5, "sodium": 110.0, "emoji": "🍚", "type": "sweet" }, { "name": "Chole Bhature", "cuisine": "Punjabi", "time": "60", "instructions": "Soak chickpeas overnight. Pressure cook with a tea bag, salt, and water for 6-8 whistles until completely soft. Discard tea bag. For the chole gravy, heat oil in a pan. Add cumin seeds, bay leaf, cloves, black cardamom, and cinnamon. Sauté for 30 seconds. Add finely chopped onions and cook until deep golden brown. Add ginger-garlic paste and cook for 2 minutes. Add tomato puree and cook until oil separates, about 10-12 minutes. Add turmeric, red chilli powder, and chole masala. Add the pressure-cooked chickpeas along with their cooking liquid. Mash a few chickpeas to thicken the gravy. Simmer for 15-20 minutes. For bhature, mix maida, curd, baking powder, baking soda, sugar, and salt. Knead into a soft dough without water. Cover and rest for 2 hours. Divide into balls, roll into oval shapes. Deep fry in hot oil until puffed, golden, and crisp. Serve with chole, sliced onion, pickle, and lemon.", "ingredients": "For chole: 1.5 cups dried chickpeas (soaked overnight), 2 large onions, 3 medium tomatoes, 1 tablespoon ginger-garlic paste, 2 tablespoons oil, 2-3 tablespoons chole masala, cumin seeds, bay leaf, cloves, black cardamom; For bhature: 2 cups maida, 1/2 cup curd, 1/2 teaspoon baking powder, 1/4 teaspoon baking soda, 1 teaspoon sugar, salt to taste, oil for deep frying", "calories": 620.0, "carbs": 90.0, "protein": 20.0, "fat": 20.0, "sugar": 4.0, "fibre": 12.0, "sodium": 980.0, "emoji": "🫕", "type": "veg" }, { "name": "Prawn Masala", "cuisine": "Indian", "time": "45", "instructions": "Clean, devein, and wash the prawns thoroughly. Marinate with a pinch of turmeric, salt, and a little lemon juice for 15 minutes. Heat oil in a pan or wok. Add curry leaves and let them crackle. Add finely chopped onions and sauté on medium heat until golden brown. Add ginger-garlic paste and cook for 2 minutes. Add tomato puree and cook on medium-high heat until the masala thickens and oil separates, about 8-10 minutes. Add turmeric, red chilli powder, coriander powder, and cumin powder. Stir well and cook for 2 minutes. Add the marinated prawns and mix to coat them with the masala. Cook on medium-high heat for 4-5 minutes, tossing occasionally, until the prawns turn pink and are cooked through. Do not overcook as prawns become rubbery. Add coconut milk if using, and simmer for 2 minutes. Sprinkle garam masala. Garnish with fresh coriander and a squeeze of lemon.", "ingredients": "500g prawns (cleaned and deveined), 2 medium onions, 2 medium tomatoes (pureed), 1 tablespoon ginger-garlic paste, 2 tablespoons oil, 1/2 teaspoon turmeric, 1 teaspoon red chilli powder, 1 teaspoon coriander powder, 1/2 teaspoon cumin powder, 1/2 teaspoon garam masala, 1/4 cup coconut milk (optional), 1 sprig curry leaves, salt to taste, fresh coriander and lemon", "calories": 280.0, "carbs": 10.0, "protein": 28.0, "fat": 14.0, "sugar": 2.0, "fibre": 2.0, "sodium": 680.0, "emoji": "🦐", "type": "nonveg" }, { "name": "Upma", "cuisine": "South Indian", "time": "50", "instructions": "Dry roast semolina in a pan on medium heat, stirring continuously until it turns light golden and a nutty aroma is released, about 4-5 minutes. Transfer to a plate and set aside. Heat oil or ghee in the same pan. Add mustard seeds and let them splutter. Add urad dal, chana dal, and peanuts. Sauté until they turn golden. Add curry leaves, green chillies, and grated ginger. Stir for 30 seconds. Add finely chopped onions and cook until they turn translucent and soft. Pour in 2 cups of hot water, add salt, and bring to a rolling boil. Reduce heat to low and gradually add the roasted semolina while stirring continuously to avoid lumps. Stir vigorously as the mixture thickens quickly. Cover and cook on low heat for 2-3 minutes. Add a squeeze of lemon juice and mix. Serve hot garnished with fresh coriander and grated coconut.", "ingredients": "1 cup semolina (sooji/rava), 2 tablespoons oil or ghee, 1 teaspoon mustard seeds, 1 teaspoon urad dal, 1 teaspoon chana dal, 1 medium onion, 2 green chillies, 1 inch ginger, 8-10 curry leaves, 2 tablespoons peanuts, 2 cups water (hot), salt to taste, juice of half a lemon, fresh coriander, grated coconut (optional)", "calories": 280.0, "carbs": 42.0, "protein": 8.0, "fat": 8.0, "sugar": 1.5, "fibre": 3.5, "sodium": 480.0, "emoji": "🥣", "type": "south" }, { "name": "Salad Bowl", "cuisine": "Healthy/Continental", "time": "15", "instructions": "Wash and dry all greens thoroughly. In a large bowl, combine mixed greens, halved cherry tomatoes, sliced cucumber, and grated carrot. Add thinly sliced red onion and boiled chickpeas. Add sweet corn and avocado if using. In a small bowl, whisk together olive oil, lemon juice, honey, salt, and black pepper to make the dressing. Pour the dressing over the salad just before serving and toss gently to coat. Garnish with fresh herbs. Serve immediately as a meal or side.", "ingredients": "1 cup mixed greens (spinach, lettuce, arugula), 1/2 cup cherry tomatoes, 1/2 cucumber, 1/4 red onion, 1/2 cup chickpeas (boiled), 1 medium carrot, 1/4 cup sweet corn, 1/4 avocado (optional), 1 tablespoon olive oil, 1 tablespoon lemon juice, 1 teaspoon honey, salt and black pepper, fresh herbs", "calories": 220.0, "carbs": 28.0, "protein": 8.0, "fat": 9.0, "sugar": 6.0, "fibre": 8.0, "sodium": 280.0, "emoji": "🥗", "type": "healthy" }, { "name": "Avocado Toast", "cuisine": "Healthy/Continental", "time": "10", "instructions": "Toast the whole grain bread slices until golden and crisp. Halve the ripe avocado, remove the pit, and scoop the flesh into a bowl. Mash with a fork to desired consistency — chunky or smooth. Add lemon juice, garlic powder, salt, and black pepper. Mix well. If adding eggs, poach them in simmering water with a dash of vinegar for 3-4 minutes, or fry sunny side up. Spread the mashed avocado generously over each toasted bread slice. Top with halved cherry tomatoes. Place a poached or fried egg on top if using. Sprinkle red chilli flakes and a drizzle of olive oil. Garnish with fresh coriander or microgreens. Serve immediately.", "ingredients": "2 slices whole grain bread (toasted), 1 large ripe avocado, 1 tablespoon lemon juice, 1/4 teaspoon garlic powder, salt and black pepper, 1/4 teaspoon red chilli flakes, 2 eggs (poached or fried, optional), 4-5 cherry tomatoes, 1 teaspoon olive oil, fresh coriander or microgreens", "calories": 320.0, "carbs": 30.0, "protein": 12.0, "fat": 18.0, "sugar": 2.0, "fibre": 8.0, "sodium": 380.0, "emoji": "🥑", "type": "healthy" }, { "name": "Khichdi", "cuisine": "Indian", "time": "30", "instructions": "Wash rice and moong dal together until water runs clear. Soak for 20 minutes and drain. Heat ghee in a pressure cooker. Add cumin seeds and asafoetida, let them splutter. Add onions and sauté until golden. Add ginger-garlic paste and cook for 1 minute. Add tomatoes and cook until soft. Add turmeric and coriander powder, mix well. Add the drained rice and dal, stir to coat with the masala. Add water and salt, mix thoroughly. Close the pressure cooker and cook for 3-4 whistles on medium heat. Allow pressure to release naturally. Open and mash gently for a soft porridge-like consistency. Add garam masala and stir. Add more hot water if needed. Finish with a drizzle of ghee. Garnish with fresh coriander. Serve hot with pickle, papad, and curd.", "ingredients": "1 cup rice, 1/2 cup moong dal (yellow split), 1 tablespoon ghee, 1 teaspoon cumin seeds, 1/4 teaspoon asafoetida (hing), 1 medium onion, 1 medium tomato, 1 tablespoon ginger-garlic paste, 1/2 teaspoon turmeric, 1 teaspoon coriander powder, 1/2 teaspoon garam masala, salt to taste, 4 cups water, fresh coriander", "calories": 320.0, "carbs": 58.0, "protein": 12.0, "fat": 6.0, "sugar": 1.5, "fibre": 4.5, "sodium": 340.0, "emoji": "🍲", "type": "veg" }, { "name": "Palak Paneer", "cuisine": "North Indian", "time": "40", "instructions": "Blanch spinach leaves in boiling salted water for 2 minutes. Immediately transfer to ice-cold water to retain the bright green color. Drain and blend into a smooth puree along with green chillies. Set aside. Lightly pan-fry paneer cubes in a teaspoon of oil until golden on all sides. Drain and set aside. Heat oil or butter in a pan. Add cumin seeds and let them crackle. Add finely chopped onions and sauté until golden brown. Add ginger-garlic paste and cook for 2 minutes. Add tomato puree and cook until oil separates. Add turmeric, coriander powder, and salt. Mix well. Add the spinach puree and stir to combine. Cook on medium heat for 5-6 minutes. Add the fried paneer cubes and mix gently. Stir in cream or cashew paste. Add kasuri methi and garam masala. Simmer for 3-4 minutes. Serve hot with roti, paratha, or naan.", "ingredients": "250g paneer (cubed), 4 cups fresh spinach (palak) leaves, 1 large onion, 2 medium tomatoes (pureed), 1 tablespoon ginger-garlic paste, 2 tablespoons oil or butter, 1/2 cup fresh cream or cashew paste, 1 teaspoon cumin seeds, 2 green chillies, 1/2 teaspoon turmeric, 1 teaspoon coriander powder, 1/2 teaspoon garam masala, 1/4 teaspoon kasuri methi, salt to taste", "calories": 310.0, "carbs": 12.0, "protein": 16.0, "fat": 22.0, "sugar": 3.0, "fibre": 3.5, "sodium": 520.0, "emoji": "🥬", "type": "veg" }, { "name": "Paneer Bhurji", "cuisine": "North Indian", "time": "20", "instructions": "Crumble paneer into small pieces with your hands and set aside. Heat oil or butter in a pan on medium heat. Add cumin seeds and let them crackle. Add finely chopped onions and green chillies. Sauté until the onions turn translucent and lightly golden. Add ginger-garlic paste and cook for 1-2 minutes. Add diced capsicum and sauté for 2 minutes. Add finely chopped tomatoes and cook until they become soft and mushy. Add turmeric, red chilli powder, and coriander powder. Stir and cook for 2-3 minutes until oil separates. Add the crumbled paneer and mix everything well. Cook for 3-4 minutes. Add garam masala and salt. Garnish with fresh coriander. Serve hot with roti, paratha, pav, or as a filling for wraps.", "ingredients": "200g paneer (crumbled), 1 large onion, 2 medium tomatoes, 1 tablespoon ginger-garlic paste, 2 green chillies, 2 tablespoons oil or butter, 1/2 teaspoon cumin seeds, 1/2 teaspoon turmeric, 1 teaspoon red chilli powder, 1 teaspoon coriander powder, 1/2 teaspoon garam masala, 1/4 cup capsicum, salt to taste, fresh coriander, lemon wedges", "calories": 280.0, "carbs": 10.0, "protein": 18.0, "fat": 20.0, "sugar": 4.0, "fibre": 2.0, "sodium": 480.0, "emoji": "🧀", "type": "veg" }, { "name": "Sprouts Chaat", "cuisine": "Indian Street Food", "time": "15", "instructions": "Soak mixed lentils overnight. Drain and tie in a muslin cloth, keep in a warm place for 12-24 hours until sprouts are 1-2 cm long. Optionally steam or lightly blanch the sprouts for 3-4 minutes for easier digestion, then cool completely. In a large mixing bowl, combine sprouted lentils, finely chopped onion, tomato, cucumber, and green chilli. Add grated ginger. Add lemon juice, chaat masala, roasted cumin powder, black salt, and red chilli powder. Toss gently to mix all ingredients. Drizzle tamarind chutney and green chutney if using, and toss again. Taste and adjust seasoning. Garnish with fresh coriander. Serve immediately as a healthy snack or light meal.", "ingredients": "1.5 cups mixed sprouted lentils (moong, moth, chickpeas), 1 medium onion, 1 medium tomato, 1 small cucumber, 1 green chilli, 1/2 inch ginger, 1 tablespoon lemon juice, 1 teaspoon chaat masala, 1/2 teaspoon roasted cumin powder, 1/4 teaspoon black salt, 1/4 teaspoon red chilli powder, 2 tablespoons fresh coriander, 2 tablespoons tamarind chutney (optional), 2 tablespoons green chutney (optional)", "calories": 180.0, "carbs": 30.0, "protein": 11.0, "fat": 1.5, "sugar": 4.0, "fibre": 8.0, "sodium": 420.0, "emoji": "🌱", "type": "healthy" }, { "name": "Moong Dal Soup", "cuisine": "Indian", "time": "30", "instructions": "Wash moong dal thoroughly until water runs clear. Heat ghee in a pressure cooker or pot. Add cumin seeds and asafoetida, let them crackle. Add chopped onions and sauté until translucent. Add minced garlic, grated ginger, and green chilli. Cook for 1-2 minutes. Add chopped tomatoes and cook until soft. Add turmeric and coriander powder, stir well. Add washed moong dal and water. If using a pressure cooker, cook for 2-3 whistles. If using a pot, simmer covered for 20-25 minutes until dal is completely soft. Blend partially with an immersion blender for a creamy texture. Add salt and adjust water for desired soup consistency. Stir in lemon juice. Bring to a gentle boil. Garnish with fresh coriander leaves and a drizzle of ghee. Serve hot as a starter soup or a light meal.", "ingredients": "1 cup yellow moong dal (split, washed), 1 medium onion, 1 medium tomato, 1 tablespoon ginger, 2 garlic cloves, 1 green chilli, 1 tablespoon ghee or oil, 1 teaspoon cumin seeds, 1/4 teaspoon asafoetida, 1/2 teaspoon turmeric, 1/2 teaspoon coriander powder, juice of half a lemon, salt to taste, 3 cups water, fresh coriander", "calories": 190.0, "carbs": 30.0, "protein": 12.0, "fat": 4.0, "sugar": 2.0, "fibre": 6.0, "sodium": 360.0, "emoji": "🫘", "type": "healthy" }, { "name": "Raita Bowl", "cuisine": "Indian", "time": "10", "instructions": "Whisk the thick curd in a bowl until smooth and creamy, with no lumps. Grate the cucumber and squeeze out excess water using your hands or a clean cloth. Add the squeezed cucumber to the whisked curd. Add finely chopped onion, deseeded tomato, and fresh coriander leaves. Season with roasted cumin powder, black salt, chaat masala, and regular salt. Mix everything well. Taste and adjust seasoning. Chill in the refrigerator for 15-20 minutes before serving for best flavor. Garnish with a sprinkle of red chilli powder and fresh mint leaves. Serve cold as a side dish with biryani, pulao, paratha, or any spicy Indian main course.", "ingredients": "1.5 cups thick curd (full-fat yogurt, whisked), 1 medium cucumber (grated or finely chopped), 1 small onion, 1 medium tomato, 2 tablespoons fresh coriander, 1/2 teaspoon roasted cumin powder, 1/4 teaspoon black salt, 1/4 teaspoon chaat masala, salt to taste, 1/4 teaspoon red chilli powder (for garnish), 4-5 mint leaves (for garnish)", "calories": 120.0, "carbs": 10.0, "protein": 7.0, "fat": 5.0, "sugar": 6.0, "fibre": 1.0, "sodium": 320.0, "emoji": "🥣", "type": "healthy" }];
+
+    const DIET_PLANS = [
+      { id: 'veg', emoji: '🥦', name: 'Vegetarian Diet', desc: 'Dal, sabzi, roti, dahi — a wholesome Indian vegetarian plan to manage your weight.', badge: 'Most Popular', badgeColor: 'rgba(45,190,138,.15)', badgeText: '#0f6e56', bg: 'rgba(240,252,248,.85)', border: 'rgba(45,190,138,.2)', foods: ['Dal Makhani', 'Roti Sabzi', 'Dal Chawal', 'Khichdi', 'Palak Paneer', 'Paneer Bhurji', 'Chole Bhature', 'Raita Bowl', 'Sprouts Chaat'], calRange: '1400–1800 kcal/day', tip: 'Focus on dal and sabzi for protein. Add a bowl of raita to every meal.' },
+      { id: 'nonveg', emoji: '🍗', name: 'Non-Veg Diet', desc: 'Chicken, mutton, fish, and eggs — a high-protein Indian meal plan built for results.', badge: 'Protein Rich', badgeColor: 'rgba(232,69,10,.12)', badgeText: '#c0392b', bg: 'rgba(255,245,245,.85)', border: 'rgba(232,69,10,.2)', foods: ['Butter Chicken', 'Mutton Biryani', 'Egg Curry', 'Prawn Masala', 'Raita Bowl', 'Salad Bowl'], calRange: '1600–2200 kcal/day', tip: 'Pair non-veg curries with salad or raita to balance the meal.' },
+      { id: 'homestyle', emoji: '🏠', name: 'Ghar Wala Diet', desc: 'Everyday home cooking — nutritious, tasty, and just like Mum used to make.', badge: 'Fan Favourite', badgeColor: 'rgba(247,168,0,.2)', badgeText: '#854f0b', bg: 'rgba(255,251,240,.85)', border: 'rgba(247,168,0,.3)', foods: ['Dal Chawal', 'Roti Sabzi', 'Khichdi', 'Moong Dal Soup', 'Raita Bowl'], calRange: '1500–2000 kcal/day', tip: 'Home cooking is naturally healthy. Watch portion sizes of ghee and oil.' },
+      { id: 'protein', emoji: '💪', name: 'High Protein Desi', desc: 'Paneer, dal, eggs, chicken — build muscle using the best Indian protein sources.', badge: 'Gym Lovers', badgeColor: 'rgba(91,141,238,.15)', badgeText: '#1a3a7c', bg: 'rgba(240,244,255,.85)', border: 'rgba(91,141,238,.2)', foods: ['Butter Chicken', 'Egg Curry', 'Palak Paneer', 'Paneer Bhurji', 'Sprouts Chaat', 'Moong Dal Soup', 'Prawn Masala'], calRange: '2000–2800 kcal/day', tip: 'Aim for 1.6–2.2g protein per kg bodyweight. Spread protein across all meals.' },
+      { id: 'weightloss', emoji: '⚖️', name: 'Weight Loss Plan', desc: 'Stay in a calorie deficit without giving up Indian food.', badge: 'Top Rated', badgeColor: 'rgba(99,153,34,.15)', badgeText: '#27500a', bg: 'rgba(242,253,240,.85)', border: 'rgba(124,179,66,.3)', foods: ['Moong Dal Soup', 'Sprouts Chaat', 'Raita Bowl', 'Salad Bowl', 'Idli Sambar', 'Upma', 'Dal Makhani'], calRange: '1200–1500 kcal/day', tip: 'Start with soup or salad. Eat slowly — it takes 20 mins for fullness signals to kick in.' },
+      { id: 'diabetic', emoji: '🩺', name: 'Diabetic-Friendly', desc: 'Low glycaemic Indian meals — designed for blood sugar control.', badge: 'Doctor Approved', badgeColor: 'rgba(247,168,0,.15)', badgeText: '#633806', bg: 'rgba(255,248,240,.85)', border: 'rgba(247,168,0,.2)', foods: ['Moong Dal Soup', 'Sprouts Chaat', 'Raita Bowl', 'Salad Bowl', 'Khichdi', 'Palak Paneer', 'Upma', 'Roti Sabzi'], calRange: '1400–1800 kcal/day', tip: 'Avoid sweet dishes. Prefer whole grains, dal, and green vegetables.' },
+      { id: 'south', emoji: '🥥', name: 'South Indian Diet', desc: 'Idli, dosa, upma, sambar — light, fermented, and incredibly nutritious.', badge: 'Fermented & Healthy', badgeColor: 'rgba(45,190,138,.12)', badgeText: '#0f6e56', bg: 'rgba(240,252,248,.85)', border: 'rgba(45,190,138,.2)', foods: ['Masala Dosa', 'Idli Sambar', 'Upma', 'Raita Bowl', 'Sprouts Chaat'], calRange: '1400–1800 kcal/day', tip: 'Fermented foods like idli and dosa are great for gut health.' },
+      { id: 'healthy', emoji: '🌿', name: 'Clean Eating Plan', desc: 'Salads, soups, sprouts, and wholesome Indian dishes — minimum oil, maximum nutrition.', badge: 'Feel Great', badgeColor: 'rgba(156,92,236,.12)', badgeText: '#5e35b1', bg: 'rgba(248,240,255,.85)', border: 'rgba(156,92,236,.2)', foods: ['Salad Bowl', 'Avocado Toast', 'Sprouts Chaat', 'Moong Dal Soup', 'Raita Bowl', 'Khichdi'], calRange: '1200–1600 kcal/day', tip: 'Drink plenty of water. Add a palm-sized portion of protein to each meal.' },
+    ];
+
+    // ── AUTH ──
+    let currentUser = null;
+    function switchAuthTab(tab, el) {
+      document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('loginForm').style.display = tab === 'login' ? 'flex' : 'none';
+      document.getElementById('signupForm').style.display = tab === 'signup' ? 'flex' : 'none';
+      document.getElementById('authError').classList.remove('show');
+      document.getElementById('signupGoal').style.display = 'none';
+      document.getElementById('signupNextBtn').style.display = '';
+      document.getElementById('signupDoneBtn').style.display = 'none';
+    }
+    function showGoalStep() {
+      const name = document.getElementById('signupName').value.trim();
+      const user = document.getElementById('signupUser').value.trim();
+      const pass = document.getElementById('signupPass').value.trim();
+      const err = document.getElementById('authError');
+      if (!name || !user || !pass) { err.textContent = 'Please fill in all fields.'; err.classList.add('show'); return; }
+      if (pass.length < 4) { err.textContent = 'Password must be at least 4 characters.'; err.classList.add('show'); return; }
+      const users = JSON.parse(localStorage.getItem('ebc_users') || '{}');
+      if (users[user]) { err.textContent = 'Username already taken. Try another.'; err.classList.add('show'); return; }
+      err.classList.remove('show');
+      document.getElementById('signupGoal').style.display = 'block';
+      document.getElementById('signupNextBtn').style.display = 'none';
+      document.getElementById('signupDoneBtn').style.display = '';
+    }
+    function doSignup() {
+      const name = document.getElementById('signupName').value.trim();
+      const user = document.getElementById('signupUser').value.trim();
+      const pass = document.getElementById('signupPass').value.trim();
+      const goal = parseInt(document.getElementById('signupCalGoal').value) || 2000;
+      const users = JSON.parse(localStorage.getItem('ebc_users') || '{}');
+      users[user] = { name, password: pass, goal };
+      localStorage.setItem('ebc_users', JSON.stringify(users));
+      loginUser(user, name, goal);
+    }
+    function doLogin() {
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value.trim();
+      const err = document.getElementById('authError');
+      if (!user || !pass) { err.textContent = 'Please enter username and password.'; err.classList.add('show'); return; }
+      const users = JSON.parse(localStorage.getItem('ebc_users') || '{}');
+      if (!users[user]) { err.textContent = 'Username not found. Please sign up.'; err.classList.add('show'); return; }
+      if (users[user].password !== pass) { err.textContent = 'Wrong password. Try again.'; err.classList.add('show'); return; }
+      loginUser(user, users[user].name, users[user].goal);
+    }
+    function loginUser(username, name, goal) {
+      currentUser = { username, name, goal };
+      localStorage.setItem('ebc_session', JSON.stringify(currentUser));
+      document.getElementById('authOverlay').style.display = 'none';
+      document.getElementById('welcomeBar').style.display = 'block';
+      document.getElementById('wbName').textContent = name;
+      document.getElementById('goalDisplay').textContent = goal;
+      document.getElementById('cartGoalText').textContent = `Goal: ${goal} kcal`;
+      document.getElementById('calBarGoalLabel').textContent = `${goal} kcal goal`;
+      checkStreakReset();
+      updateCartUI();
+      renderStreakWeek();
+    }
+    function logOut() {
+      if (!confirm('Log out?')) return;
+      localStorage.removeItem('ebc_session');
+      currentUser = null;
+      document.getElementById('authOverlay').style.display = 'flex';
+      document.getElementById('welcomeBar').style.display = 'none';
+    }
+    (function () {
+      const s = localStorage.getItem('ebc_session');
+      if (s) { try { const u = JSON.parse(s); const users = JSON.parse(localStorage.getItem('ebc_users') || '{}'); if (users[u.username]) loginUser(u.username, u.name, u.goal); } catch (e) { } }
+    })();
+
+    // ── STREAK ──
+    function getStreakData() { try { return JSON.parse(localStorage.getItem('ebc_streak') || '{"count":0,"days":{},"lastLoggedDate":null}'); } catch { return { count: 0, days: {}, lastLoggedDate: null }; } }
+    function saveStreakData(d) { localStorage.setItem('ebc_streak', JSON.stringify(d)); }
+    function todayStr() { return new Date().toISOString().split('T')[0]; }
+    function checkStreakReset() {
+      const sd = getStreakData(); const today = todayStr();
+      if (!sd.lastLoggedDate) return;
+      const diff = Math.floor((new Date(today) - new Date(sd.lastLoggedDate)) / 86400000);
+      if (diff > 1) { sd.count = 0; saveStreakData(sd); }
+      document.getElementById('streakFabNum').textContent = sd.count;
+      if (document.getElementById('streakNum')) document.getElementById('streakNum').textContent = sd.count;
+    }
+    function markTodayStreakIfNeeded() {
+      const sd = getStreakData(); const today = todayStr();
+      if (sd.lastLoggedDate === today) return;
+      const last = sd.lastLoggedDate;
+      if (last) { const diff = Math.floor((new Date(today) - new Date(last)) / 86400000); if (diff === 1) sd.count++; else if (diff > 1) sd.count = 1; else sd.count = Math.max(sd.count, 1); } else { sd.count = 1; }
+      sd.lastLoggedDate = today; sd.days = sd.days || {}; sd.days[today] = true;
+      saveStreakData(sd);
+      document.getElementById('streakFabNum').textContent = sd.count;
+      if (document.getElementById('streakNum')) document.getElementById('streakNum').textContent = sd.count;
+    }
+    function renderStreakWeek() {
+      const sd = getStreakData(); const today = todayStr();
+      const el = document.getElementById('streakWeek'); if (!el) return;
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const todayDate = new Date(); const dayOfWeek = (todayDate.getDay() + 6) % 7;
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(todayDate); d.setDate(d.getDate() - dayOfWeek + i);
+        const ds = d.toISOString().split('T')[0]; const isToday = ds === today; const done = sd.days && sd.days[ds];
+        html += `<div class="streak-day"><div class="day-name">${dayNames[i]}</div><div class="streak-dot ${done ? 'done' : ''} ${isToday ? 'today-dot' : ''}">${done ? '✓' : (isToday ? '⬤' : '')}</div></div>`;
+      }
+      el.innerHTML = html;
+      document.getElementById('streakNum').textContent = sd.count;
+    }
+
+    // ── CART ──
+    function getCartKey() { return `ebc_cart_${todayStr()}`; }
+    function loadCart() { try { return JSON.parse(localStorage.getItem(getCartKey()) || '[]'); } catch { return []; } }
+    function saveCart(c) { localStorage.setItem(getCartKey(), JSON.stringify(c)); }
+    let cart = loadCart();
+    let lastScanResult = null;
+
+    function addToCart(food) {
+      cart.push({ ...food, cartId: Date.now() + Math.random() });
+      saveCart(cart); markTodayStreakIfNeeded(); updateCartUI();
+      showToast(`${food.emoji} ${food.name} added! (+${food.calories} kcal)`, '#2dbe8a');
+    }
+    function removeFromCart(cartId) { cart = cart.filter(i => i.cartId !== cartId); saveCart(cart); updateCartUI(); }
+    function clearCart() { cart = []; saveCart(cart); document.getElementById('verdictBox').className = 'verdict-box'; updateCartUI(); }
+
+    function updateCartUI() {
+      const total = cart.reduce((s, i) => s + i.calories, 0);
+      const goal = currentUser ? currentUser.goal : 2000;
+      const pct = Math.min((total / goal) * 100, 100);
+      document.getElementById('cartCount').textContent = cart.length;
+      const list = document.getElementById('cartList');
+      const totalsSection = document.getElementById('cartTotalsSection');
+      if (cart.length === 0) {
+        list.innerHTML = '<li class="cart-empty">No meals logged yet — go pick something tasty! 😋</li>';
+        totalsSection.style.display = 'none';
+      } else {
+        list.innerHTML = cart.map(i => `<li class="cart-item"><span class="ci-emoji">${i.emoji}</span><div class="ci-info"><div class="ci-name">${i.name}</div><div class="ci-macros">P: ${i.protein}g · C: ${i.carbs}g · F: ${i.fat}g · S: ${i.sugar}g · Fi: ${i.fibre}g</div><div class="ci-cal">${i.calories} kcal</div></div><button class="ci-remove" onclick="removeFromCart(${i.cartId})">Remove</button></li>`).join('');
+        totalsSection.style.display = 'block';
+        const totals = cart.reduce((acc, i) => { acc.cal += i.calories; acc.protein += i.protein; acc.carbs += i.carbs; acc.fat += i.fat; acc.sugar += i.sugar; acc.fibre += i.fibre; return acc; }, { cal: 0, protein: 0, carbs: 0, fat: 0, sugar: 0, fibre: 0 });
+        document.getElementById('macroSummary').innerHTML = `<div class="macro-pill"><div class="mp-val">${Math.round(totals.protein)}g</div><div class="mp-label">Protein</div></div><div class="macro-pill"><div class="mp-val">${Math.round(totals.carbs)}g</div><div class="mp-label">Carbs</div></div><div class="macro-pill"><div class="mp-val">${Math.round(totals.fat)}g</div><div class="mp-label">Fat</div></div><div class="macro-pill"><div class="mp-val">${Math.round(totals.sugar)}g</div><div class="mp-label">Sugar</div></div><div class="macro-pill"><div class="mp-val">${Math.round(totals.fibre)}g</div><div class="mp-label">Fibre</div></div>`;
+        document.getElementById('cartTotal').textContent = Math.round(totals.cal);
+        document.getElementById('cartGoalText').textContent = `Goal: ${goal} kcal`;
+        const fill = document.getElementById('calBarFill');
+        fill.style.width = pct + '%';
+        fill.className = 'cal-bar-fill' + (pct > 100 ? ' danger' : pct > 80 ? ' warning' : '');
+        document.getElementById('resTodayTotal').textContent = `${Math.round(totals.cal)} / ${goal} kcal`;
+        document.getElementById('resProgressBar').style.width = Math.min((totals.cal / goal) * 100, 100) + '%';
+      }
+    }
+
+    function showVerdict() {
+      const total = cart.reduce((s, i) => s + i.calories, 0);
+      const goal = currentUser ? currentUser.goal : 2000;
+      const box = document.getElementById('verdictBox');
+      if (cart.length === 0) { box.className = 'verdict-box show'; box.style.cssText = 'background:#f0ecfc;color:#7a6e8a;display:block;'; box.innerHTML = `<span class="verdict-emoji">🍽️</span><div class="verdict-title">Nothing logged yet!</div><div class="verdict-text">Add some meals first, then check how your day went.</div>`; return; }
+      const ratio = total / goal; let emoji, title, text, bg, col;
+      if (ratio < 0.65) { emoji = '😟'; title = 'Too Little — Eat More!'; text = `You only had <strong>${Math.round(total)} kcal</strong> today vs your ${goal} kcal goal.`; bg = 'linear-gradient(135deg,rgba(91,141,238,.12),rgba(156,92,236,.1))'; col = '#1a3a7c'; }
+      else if (ratio <= 0.9) { emoji = '✅'; title = 'Healthy Day — Well Done!'; text = `A brilliant <strong>${Math.round(total)} kcal</strong> — right in the healthy zone!`; bg = 'linear-gradient(135deg,rgba(45,190,138,.15),rgba(168,224,99,.1))'; col = '#0f6e56'; }
+      else if (ratio <= 1.1) { emoji = '💪'; title = 'Right On Target!'; text = `<strong>${Math.round(total)} kcal</strong> — spot on your ${goal} kcal goal!`; bg = 'linear-gradient(135deg,rgba(45,190,138,.1),rgba(45,190,138,.05))'; col = '#0f5040'; }
+      else if (ratio <= 1.3) { emoji = '⚠️'; title = 'A Bit Over Today'; text = `You had <strong>${Math.round(total)} kcal</strong>, ${Math.round(total - goal)} kcal over goal. Go for a walk!`; bg = 'linear-gradient(135deg,rgba(247,168,0,.15),rgba(247,217,61,.1))'; col = '#854f0b'; }
+      else { emoji = '😅'; title = 'Quite a Feast Today!'; text = `<strong>${Math.round(total)} kcal</strong> is well over your ${goal} kcal goal. Eat light tomorrow.`; bg = 'linear-gradient(135deg,rgba(232,69,10,.14),rgba(247,168,0,.1))'; col = '#c0392b'; }
+      box.className = 'verdict-box show'; box.style.cssText = `background:${bg};color:${col};display:block;border:1.5px solid rgba(0,0,0,.06);`;
+      box.innerHTML = `<span class="verdict-emoji">${emoji}</span><div class="verdict-title" style="color:${col}">${title}</div><div class="verdict-text" style="color:${col}">${text}</div>`;
+    }
+
+    function openCart() { openModal('cartModal'); }
+    function openStreak() { renderStreakWeek(); openModal('streakModal'); }
+
+    // ── RECIPES GRID ──
+    const typeLabels = {
+      veg: { label: '🟢 Veg', bg: '#e6faf4', col: '#0f6e56' },
+      nonveg: { label: '🔴 Non-Veg', bg: '#fff1eb', col: '#c0392b' },
+      south: { label: '🥥 South Indian', bg: '#e6faf4', col: '#0f6e56' },
+      street: { label: '🟡 Street Food', bg: '#fff8e6', col: '#854f0b' },
+      sweet: { label: '🟠 Meetha', bg: '#fff8e6', col: '#854f0b' },
+      healthy: { label: '💚 Healthy', bg: '#f1f8e9', col: '#33691e' },
+    };
+    function buildRecipesGrid() {
+      const grid = document.getElementById('recipesGrid');
+      grid.innerHTML = FOODS_DB.map(food => {
+        const tl = typeLabels[food.type] || typeLabels.veg;
+        return `<div class="recipe-card" data-type="${food.type}" style="--card-color:rgba(130,80,200,.05)">
+          <span class="recipe-emoji">${food.emoji}</span>
+          <h3>${food.name}</h3>
+          <div class="recipe-cal">${food.calories} kcal</div>
+          <div class="recipe-time">⏱ ${food.time} min · ${food.cuisine}</div>
+          <span class="recipe-type" style="background:${tl.bg};color:${tl.col}">${tl.label}</span>
+          <button class="view-recipe-btn" onclick="openRecipeModal('${food.name}');event.stopPropagation()" title="View recipe">📖</button>
+          <button class="add-cart-btn" onclick="addFoodToCart('${food.name}');event.stopPropagation()" title="Add to meal log">+</button>
+        </div>`;
+      }).join('');
+    }
+    function addFoodToCart(name) {
+      const food = FOODS_DB.find(f => f.name === name); if (!food) return;
+      addToCart(food);
+      const btn = event.target; btn.classList.add('added'); btn.innerHTML = '✓';
+      setTimeout(() => { btn.classList.remove('added'); btn.innerHTML = '+'; }, 1200);
+    }
+    function filterRecipes(type, btn) {
+      document.querySelectorAll('.rfbtn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+      document.querySelectorAll('.recipe-card').forEach(card => { card.style.display = (type === 'all' || card.dataset.type === type) ? 'block' : 'none'; });
+    }
+
+    // ── RECIPE MODAL ──
+    let currentRecipeFood = null;
+    function openRecipeModal(name) {
+      const food = FOODS_DB.find(f => f.name === name); if (!food) return;
+      currentRecipeFood = food;
+      document.getElementById('rmEmoji').textContent = food.emoji;
+      document.getElementById('rmName').textContent = food.name;
+      document.getElementById('rmMeta').textContent = `⏱ ${food.time} min · ${food.cuisine}`;
+      document.getElementById('rmNutrition').innerHTML = `<div class="rn-card highlight"><div class="rn-val">${food.calories}</div><div class="rn-label">Calories (kcal)</div></div><div class="rn-card"><div class="rn-val">${food.protein}g</div><div class="rn-label">Protein</div></div><div class="rn-card"><div class="rn-val">${food.carbs}g</div><div class="rn-label">Carbs</div></div><div class="rn-card"><div class="rn-val">${food.fat}g</div><div class="rn-label">Fat</div></div><div class="rn-card"><div class="rn-val">${food.sugar}g</div><div class="rn-label">Sugar</div></div><div class="rn-card"><div class="rn-val">${food.fibre}g</div><div class="rn-label">Fibre</div></div>`;
+      const ings = food.ingredients.split(',').map(s => s.trim()).filter(Boolean);
+      document.getElementById('rmIngredients').innerHTML = ings.map(ing => `<li><span class="ing-dot"></span>${ing}</li>`).join('');
+      const steps = food.instructions.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 10);
+      document.getElementById('rmInstructions').innerHTML = steps.map((step, i) => `<div class="instruction-step"><span class="step-number">${i + 1}</span><span class="step-text">${step}</span></div>`).join('');
+      document.getElementById('rmAddCart').onclick = () => { addToCart(food); closeRecipeModal(); };
+      document.getElementById('recipeModalOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeRecipeModal() { document.getElementById('recipeModalOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+    document.getElementById('recipeModalOverlay').addEventListener('click', e => { if (e.target === document.getElementById('recipeModalOverlay')) closeRecipeModal(); });
+
+    // ── DIET PLANS ──
+    function buildDietGrid() {
+      document.getElementById('dietGrid').innerHTML = DIET_PLANS.map(plan => `
+        <div class="diet-card" data-diet="${plan.id}" style="background:${plan.bg};border-color:${plan.border}" onclick="toggleDietCard(this)">
+          <span class="diet-emoji">${plan.emoji}</span><h3>${plan.name}</h3><p>${plan.desc}</p>
+          <span class="diet-badge" style="background:${plan.badgeColor};color:${plan.badgeText}">${plan.badge}</span>
+          <div class="diet-card-detail">
+            <div style="font-size:.78rem;font-weight:600;color:var(--dark);margin-bottom:6px">📊 Calorie Range: <span style="color:var(--primary)">${plan.calRange}</span></div>
+            <div class="diet-foods-list"><strong>Recommended dishes:</strong><br>${plan.foods.join(' · ')}</div>
+            <div style="font-size:.78rem;color:var(--muted);margin-top:8px;font-style:italic">💡 ${plan.tip}</div>
+          </div>
+        </div>`).join('');
+    }
+    function toggleDietCard(el) { const was = el.classList.contains('selected'); document.querySelectorAll('.diet-card').forEach(c => c.classList.remove('selected')); if (!was) el.classList.add('selected'); }
+    document.getElementById('dietSearch').addEventListener('input', function () {
+      const q = this.value.toLowerCase();
+      document.querySelectorAll('.diet-card').forEach(card => { card.style.display = card.textContent.toLowerCase().includes(q) ? 'block' : 'none'; });
+    });
+
+    // ── GLOBAL SEARCH ──
+    const searchInput = document.getElementById('globalSearch');
+    const searchResults = document.getElementById('searchResults');
+    searchInput.addEventListener('input', function () {
+      const q = this.value.trim().toLowerCase();
+      if (q.length < 2) { searchResults.style.display = 'none'; return; }
+      const filtered = FOODS_DB.filter(f => f.name.toLowerCase().includes(q) || f.cuisine.toLowerCase().includes(q) || f.type.toLowerCase().includes(q));
+      if (filtered.length === 0) { searchResults.innerHTML = '<div class="search-empty">No items found 😕</div>'; }
+      else { searchResults.innerHTML = filtered.slice(0, 8).map(f => `<div class="search-result-item"><span class="sri-emoji">${f.emoji}</span><div class="sri-info"><div class="sri-name">${f.name}</div><div class="sri-meta">${f.cuisine} · ${f.calories} kcal</div></div><button class="search-add-btn" onclick="searchAddToCart('${f.name}')">+</button><button class="search-add-btn" style="background:var(--purple);margin-left:4px" onclick="openRecipeModal('${f.name}')">📖</button></div>`).join(''); }
+      searchResults.style.display = 'block';
+    });
+    function searchAddToCart(name) { const food = FOODS_DB.find(f => f.name === name); if (!food) return; addToCart(food); searchInput.value = ''; searchResults.style.display = 'none'; }
+    document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) searchResults.style.display = 'none'; });
+
+    // ── CAMERA / SCANNER ──
+    let tmModel = null, webcam = null, modelLoading = false;
+
+    async function openCamera() {
+      const camModal = document.getElementById('cameraModal');
+      document.getElementById('camError').classList.remove('active');
+      document.getElementById('camStatus').textContent = 'Camera starting…';
+      document.getElementById('captureBtn').disabled = true;
+      document.getElementById('captureBtnText').textContent = '⏳ Loading…';
+      document.getElementById('scanLine').classList.remove('active');
+      const existingCanvas = document.getElementById('camViewport').querySelector('canvas');
+      if (existingCanvas) existingCanvas.remove();
+      camModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      try {
+        if (!tmModel) {
+          document.getElementById('camStatus').textContent = 'Loading AI model… 🧠';
+          if (!modelLoading) { modelLoading = true; tmModel = await tmImage.load(MODEL_URL + 'model.json', MODEL_URL + 'metadata.json'); modelLoading = false; }
+        }
+        document.getElementById('camStatus').textContent = 'Requesting camera permission… 📷';
+        webcam = new tmImage.Webcam(320, 320, true);
+        await webcam.setup({ facingMode: 'environment' });
+        await webcam.play();
+        const canvas = webcam.canvas;
+        canvas.style.width = '100%'; canvas.style.height = '100%'; canvas.style.objectFit = 'cover';
+        document.getElementById('camViewport').insertBefore(canvas, document.getElementById('camViewport').firstChild);
+        document.getElementById('captureBtn').disabled = false;
+        document.getElementById('captureBtnText').textContent = '📸 Capture!';
+        document.getElementById('camStatus').textContent = 'Frame the dish and capture ✓';
+        document.getElementById('scanLine').classList.add('active');
+        requestAnimationFrame(function loop() { if (webcam) { webcam.update(); requestAnimationFrame(loop); } });
+      } catch (err) {
+        modelLoading = false;
+        let msg = 'Something went wrong. Please try again.';
+        if (err.name === 'NotAllowedError') msg = '📵 Camera permission denied. Allow in browser settings.';
+        else if (err.name === 'NotFoundError') msg = '📷 No camera found. Check your device.';
+        document.getElementById('camError').textContent = msg;
+        document.getElementById('camError').classList.add('active');
+        document.getElementById('camStatus').textContent = '';
+        document.getElementById('captureBtnText').textContent = '📸 Capture!';
+      }
+    }
+
+    function closeCamera() {
+      document.getElementById('cameraModal').classList.remove('active');
+      document.body.style.overflow = '';
+      document.getElementById('scanLine').classList.remove('active');
+      if (webcam) { webcam.stop(); webcam = null; }
+    }
+
+    async function captureAndAnalyze() {
+      if (!webcam || !tmModel) return;
+      document.getElementById('captureBtn').disabled = true;
+      document.getElementById('captureBtnText').textContent = 'Analysing…';
+      document.getElementById('captureSpinner').style.display = 'block';
+      document.getElementById('camStatus').textContent = '🔍 AI identifying your dish…';
+      try {
+        const predictions = await tmModel.predict(webcam.canvas);
+        let best = predictions.reduce((a, b) => b.probability > a.probability ? b : a);
+        document.getElementById('camStatus').textContent = `🍛 Identified: "${best.className}" (${(best.probability * 100).toFixed(0)}% confident)`;
+        const found = FOODS_DB.find(f => f.name.toLowerCase() === best.className.toLowerCase())
+          || FOODS_DB.find(f => f.name.toLowerCase().includes(best.className.toLowerCase()))
+          || FOODS_DB.find(f => best.className.toLowerCase().includes(f.name.toLowerCase().split(' ')[0]));
+        if (found) { lastScanResult = found; closeCamera(); showResultsFromFood(found); }
+        else {
+          const formData = new FormData();
+          formData.append('food', best.className);
+          const response = await fetch(`${BACKEND_URL}/analyze-meal`, { method: 'POST', body: formData });
+          if (!response.ok) throw new Error(`Server error ${response.status}`);
+          const data = await response.json();
+          lastScanResult = data; closeCamera(); showResultsFromBackend(data);
+        }
+      } catch (err) {
+        document.getElementById('camError').textContent = '❌ ' + (err.message || 'Analysis failed.');
+        document.getElementById('camError').classList.add('active');
+        document.getElementById('camStatus').textContent = '';
+      } finally {
+        document.getElementById('captureBtn').disabled = false;
+        document.getElementById('captureBtnText').textContent = '📸 Retry!';
+        document.getElementById('captureSpinner').style.display = 'none';
+      }
+    }
+
+    function showResultsFromFood(food) {
+      document.getElementById('resFoodName').textContent = food.name;
+      document.getElementById('resCalories').textContent = food.calories;
+      document.getElementById('resProtein').textContent = food.protein + 'g';
+      document.getElementById('resCarbs').textContent = food.carbs + 'g';
+      document.getElementById('resFat').textContent = food.fat + 'g';
+      updateCartUI();
+      document.getElementById('resultsModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function showResultsFromBackend(data) {
+      document.getElementById('resFoodName').textContent = data.food || 'Unknown';
+      document.getElementById('resCalories').textContent = Math.round(data.calories || 0);
+      document.getElementById('resProtein').textContent = (parseFloat(data.protein) || 0).toFixed(1) + 'g';
+      document.getElementById('resCarbs').textContent = (parseFloat(data.carbs) || 0).toFixed(1) + 'g';
+      document.getElementById('resFat').textContent = (parseFloat(data.fat) || 0).toFixed(1) + 'g';
+      const goal = currentUser ? currentUser.goal : 2000;
+      const todayTotal = cart.reduce((s, i) => s + i.calories, 0);
+      document.getElementById('resTodayTotal').textContent = `${Math.round(todayTotal)} / ${goal} kcal`;
+      document.getElementById('resProgressBar').style.width = Math.min((todayTotal / goal) * 100, 100) + '%';
+      document.getElementById('resultsModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeResults() {
+      document.getElementById('resultsModal').classList.remove('active');
+      document.body.style.overflow = '';
+      lastScanResult = null;
+    }
+
+    document.getElementById('closeResultsBtn').addEventListener('click', closeResults);
+    document.getElementById('closeResultsDoneBtn').addEventListener('click', closeResults);
+    document.getElementById('scanAgainBtn').addEventListener('click', () => { closeResults(); openCamera(); });
+    document.getElementById('addToCartFromResult').addEventListener('click', () => { if (lastScanResult) addToCart(lastScanResult); closeResults(); });
+
+    // Camera buttons
+    document.getElementById('heroStartBtn').addEventListener('click', openCamera);
+    document.getElementById('navStartBtn').addEventListener('click', openCamera);
+    document.getElementById('scannerTryBtn').addEventListener('click', openCamera);
+    document.getElementById('ctaStartBtn').addEventListener('click', openCamera);
+    document.getElementById('captureBtn').addEventListener('click', captureAndAnalyze);
+    document.getElementById('closeCameraBtn').addEventListener('click', closeCamera);
+    document.getElementById('cameraModal').addEventListener('click', e => { if (e.target === document.getElementById('cameraModal')) closeCamera(); });
+    document.getElementById('resultsModal').addEventListener('click', e => { if (e.target === document.getElementById('resultsModal')) closeResults(); });
+
+    // ── MODAL HELPERS ──
+    function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow = ''; }
+
+    // ── TOAST ──
+    function showToast(msg, color = '#2dbe8a') {
+      const t = document.createElement('div');
+      t.style.cssText = `position:fixed;bottom:90px;right:28px;background:${color};color:#fff;padding:10px 20px;border-radius:50px;font-weight:700;font-size:.82rem;z-index:999;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:fadeUp .3s ease both;pointer-events:none;max-width:260px`;
+      t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2000);
+    }
+
+    // ── SCAN BAR ANIMATION ──
+    function animateScan() {
+      const bar = document.getElementById('scanBar'); const lbl = document.getElementById('scanLabel'); if (!bar) return;
+      const labels = ['Analysing your thali…', 'Identifying ingredients…', 'Calculating macros…', 'Done! All sorted! ✓'];
+      let prog = 0; bar.style.width = '0%';
+      const iv = setInterval(() => {
+        prog += Math.random() * 8 + 2;
+        if (prog >= 100) { prog = 100; clearInterval(iv); setTimeout(animateScan, 2200); }
+        bar.style.width = prog + '%';
+        lbl.textContent = labels[Math.min(Math.floor(prog / 34), 3)];
+      }, 150);
+    }
+    setTimeout(animateScan, 1000);
+
+    // ── SCROLL REVEAL & HAMBURGER ──
+    const revealEls = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.1 });
+    revealEls.forEach(el => io.observe(el));
+    document.querySelector('.hero').classList.add('in');
+
+    const ham = document.getElementById('hamburger');
+    const navLinks = document.getElementById('navLinks');
+    let menuOpen = false;
+    ham.addEventListener('click', () => {
+      menuOpen = !menuOpen;
+      navLinks.style.cssText = menuOpen ? `display:flex;flex-direction:column;position:absolute;top:66px;left:0;right:0;background:rgba(240,236,252,.96);padding:20px 28px 28px;border-bottom:1px solid rgba(130,80,200,.15);gap:16px;z-index:200;box-shadow:0 12px 32px rgba(130,80,200,.1);` : '';
+    });
+
+    // ── INIT ──
+    buildRecipesGrid();
+    buildDietGrid();
+    updateCartUI();
+  </script>
+</body>
+
+</html>
